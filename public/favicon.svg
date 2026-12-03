@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -5 28 28" width="32" height="32">
+  <!--
+    Brand mark: the ribbon from the mobile nav (src/components/MobileNav.tsx), unchanged:
+    same wave path, 3.4 stroke, round caps, #FF8A57 → #F15720 gradient, 28×18 clip, 2px offset.
+    The viewBox only adds equal space above and below to make it square.
+
+    Motion: every 10s the ribbon flows once through the M. Its tail leaves through the right end
+    while it draws itself back in from the left, then it holds still. The frame at rest is the
+    full mark, so browsers that draw SVG icons without animation show the static mark.
+    The dash period (1 + 0.7296) equals the path length plus its hidden lead-in, so as
+    one pass leaves the next one enters, with no blank frame and no doubled stroke.
+  -->
+  <style>
+    .m { animation: flow 10s cubic-bezier(0.65, 0, 0.35, 1) -6s infinite; }
+    @keyframes flow {
+      0%, 82% { stroke-dashoffset: 0; animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+      100% { stroke-dashoffset: -1.7296; }
+    }
+    @media (prefers-reduced-motion: reduce) { .m { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="r" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#FF8A57"/>
+      <stop offset="1" stop-color="#F15720"/>
+    </linearGradient>
+    <clipPath id="c"><rect x="0" y="0" width="28" height="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <g transform="translate(2 0)">
+      <path class="m" d="M-12 9 C-9 3.5 -9 3.5 -6 9 S-3 14.5 0 9 C3 3.5 3 3.5 6 9 S9 14.5 12 9 C15 3.5 15 3.5 18 9 S21 14.5 24 9" fill="none" stroke="url(#r)" stroke-width="3.4" stroke-linecap="round" pathLength="1" stroke-dasharray="1 0.7296" stroke-dashoffset="0"/>
+    </g>
+  </g>
+</svg>
