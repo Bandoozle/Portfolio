@@ -13,8 +13,8 @@
  *            of a mask (+180ms), subtitle, overview and facts (+60ms steps). The real hero (and
  *            its video, if any) takes over when the copy lands. Without a visible thumbnail
  *            (list view, filtered away, reduced motion) the hero unwipes from the bottom instead.
- *  read      2px orange reading progress. Each chapter draws its orange rule, then its numeral,
- *            label and text settle in once as they enter the viewport.
+ *  read      2px orange reading progress. Each chapter's numeral, label and text settle in once
+ *            as they enter the viewport.
  *  next      the story dissolves up and away where it is (450ms) while the next project's thumbnail
  *            flies from the closing band into the new hero and the new title rises: one
  *            continuous move, never a blank frame.
@@ -118,7 +118,6 @@ const rise: Variants = {
 }
 
 const Chapter = ({ index, label, text, root }: { index: number; label: string; text: string; root: React.RefObject<HTMLDivElement | null> }) => {
-  const last = index === CHAPTERS.length - 1
   return (
     <motion.section
       initial="hidden"
@@ -127,11 +126,6 @@ const Chapter = ({ index, label, text, root }: { index: number; label: string; t
       className="relative grid gap-4 border-t py-10 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:gap-12 md:py-16"
       style={{ borderColor: HAIRLINE }}
     >
-      <motion.div
-        aria-hidden
-        className="absolute -top-px left-0 h-[2px] w-12 origin-left bg-[var(--site-accent)]"
-        variants={{ hidden: { scaleX: 0 }, show: { scaleX: 1, transition: { duration: DUR.slow, ease: EASE_OUT } } }}
-      />
       <motion.h3
         className={`flex items-baseline gap-4 md:pt-[0.6rem] ${LABEL}`}
         style={FONT_DISPLAY}
@@ -141,12 +135,8 @@ const Chapter = ({ index, label, text, root }: { index: number; label: string; t
         <span className="text-[#E5E5E0]/65">{label}</span>
       </motion.h3>
       <motion.p
-        className={
-          last
-            ? 'max-w-[38ch] text-pretty text-[clamp(1.3rem,2.1vw,1.8rem)] leading-[1.3] tracking-[-0.02em] text-[#E5E5E0]'
-            : 'max-w-[60ch] text-pretty text-[clamp(1.02rem,1.35vw,1.2rem)] leading-[1.75] text-[#E5E5E0]/75'
-        }
-        style={last ? FONT_DISPLAY : FONT_BODY}
+        className="max-w-[60ch] text-pretty text-[clamp(1.02rem,1.35vw,1.2rem)] leading-[1.75] text-[#E5E5E0]/75"
+        style={FONT_BODY}
         variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: DUR.slow, ease: EASE_OUT, delay: 0.2 } } }}
       >
         {text}
