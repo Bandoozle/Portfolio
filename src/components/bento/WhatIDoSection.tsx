@@ -16,6 +16,7 @@ import EngineeringArt from './EngineeringArt'
 import FullStackArt from './FullStackArt'
 import ToolkitArt from './ToolkitArt'
 import Ribbon from './Ribbon'
+import { HINTS } from '../../data/hints'
 import { DESKTOP, MOBILE, type BentoLayout, type CardId } from './layout'
 import { C, type ArtProps } from './shared'
 
@@ -29,6 +30,8 @@ type CardDef = {
   order: number
   /** title scale relative to the layout's title size */
   titleScale: number
+  /** Optional contextual hint (only for cards with a real interaction to discover) */
+  hint?: string
 }
 
 const CARDS: CardDef[] = [
@@ -40,6 +43,7 @@ const CARDS: CardDef[] = [
     Art: FullStackArt,
     order: 0,
     titleScale: 1,
+    hint: HINTS.bentoFullstack,
   },
   {
     id: 'design',
@@ -49,6 +53,7 @@ const CARDS: CardDef[] = [
     Art: DesignArt,
     order: 1,
     titleScale: 0.8,
+    hint: HINTS.bentoDesign,
   },
   {
     id: 'engineering',
@@ -58,6 +63,7 @@ const CARDS: CardDef[] = [
     Art: EngineeringArt,
     order: 2,
     titleScale: 0.8,
+    hint: HINTS.bentoEngineering,
   },
   {
     id: 'toolkit',
@@ -154,11 +160,14 @@ const BentoCard = ({ def, layout, entered, running, reduceMotion }: CardProps) =
         className="absolute overflow-hidden"
         style={{ ...box, zIndex: 2, color: C.ink }}
         aria-label={def.title}
+        data-hint={def.hint}
+        data-hint-place="below-start"
         onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
         onPointerLeave={(e) => e.pointerType === 'mouse' && setHovered(false)}
         {...motionProps}
       >
         <div
+          data-hint-anchor
           className="absolute"
           style={{
             left: pct(L.text.x, L.rect.w),

@@ -4,6 +4,7 @@ import ExperienceSection from './ExperienceSection'
 import { CtaSection, FaqSection } from './PortfolioMiddle'
 import ProjectsGallerySection from './ProjectsGallerySection'
 import WhatIDoSection from './bento/WhatIDoSection'
+import ContextHint from './ContextHint'
 import { cssBg, cssInk } from '../theme/palette'
 
 const ProfessionalLayer = () => {
@@ -15,6 +16,9 @@ const ProfessionalLayer = () => {
       className="relative z-[2] h-[100dvh] w-full"
       style={{ backgroundColor: cssBg, color: cssInk }}
     >
+      <a href="#content" className="skip-link">
+        Skip to content
+      </a>
       <main
         ref={scrollRef}
         className="h-full overflow-x-clip overflow-y-auto overscroll-y-contain scroll-pt-24 pb-[3.75rem] [-webkit-overflow-scrolling:touch] sm:pb-0 sm:scroll-pt-28"
@@ -27,6 +31,7 @@ const ProfessionalLayer = () => {
         <FaqSection />
         <CtaSection />
       </main>
+      <ContextHint />
     </div>
   )
 }

@@ -1,17 +1,22 @@
 /** Professional-layer project entries (mirrors retro portfolio projects). */
 
-import bargaiImage from '../images/bargai.png'
+import bargaiImage from '../images/optimized/bargai.webp'
 import blueprintVideo from '../images/blueprint.mp4'
 import brainVideo from '../images/brain.mp4'
-import droneImage from '../images/drone.png'
+import droneImage from '../images/optimized/drone.webp'
 import fourVideo from '../images/four.mp4'
-import gitwrappedImage from '../images/gitwrapped.png'
-import jobshieldImage from '../images/JobShield.png'
-import plannerImage from '../images/planner.png'
+import gitwrappedImage from '../images/optimized/gitwrapped.webp'
+import jobshieldImage from '../images/optimized/JobShield.webp'
+import plannerImage from '../images/optimized/planner.webp'
 import careconnectVideo from '../images/careconnect.mp4'
-import herdImage from '../images/herd.png'
-import speakEasyImage from '../images/speakeasy.png'
+import herdImage from '../images/optimized/herd.webp'
+import speakEasyImage from '../images/optimized/speakeasy.webp'
 import monkeyVideo from '../images/monkeypox.mp4'
+import blueprintPoster from '../images/optimized/blueprint-poster.webp'
+import brainPoster from '../images/optimized/brain-poster.webp'
+import careconnectPoster from '../images/optimized/careconnect-poster.webp'
+import fourPoster from '../images/optimized/four-poster.webp'
+import monkeyPoster from '../images/optimized/monkeypox-poster.webp'
 
 export type ProjectGroup = 'main' | 'professional'
 
@@ -34,6 +39,8 @@ export interface PortfolioProject {
   image?: string
   /** Looping panel preview video (replaces image when set). */
   video?: string
+  /** First-frame still for `video`, shown until it loads or plays. */
+  poster?: string
   /** Use contain for non-landscape assets so nothing important gets cropped. */
   imageFit?: 'cover' | 'contain'
   /** Display year in grid/list meta (PODIUM-style). */
@@ -132,6 +139,7 @@ export const portfolioProjects: PortfolioProject[] = [
       'Improved validation Dice scores on BraTS dataset. Reduced manual data preparation time by 40% and failed training runs by 30%.',
     github: 'https://github.com/marco-suteja/BrainTumor3DSegNet',
     video: brainVideo,
+    poster: brainPoster,
     year: '2024',
     category: 'Medical ML',
     group: 'main',
@@ -157,6 +165,7 @@ export const portfolioProjects: PortfolioProject[] = [
     year: '2023',
     category: 'Computer Vision',
     video: monkeyVideo,
+    poster: monkeyPoster,
     group: 'main',
   },
   {
@@ -203,6 +212,7 @@ export const portfolioProjects: PortfolioProject[] = [
     year: '2023',
     category: 'Healthcare',
     video: careconnectVideo,
+    poster: careconnectPoster,
     group: 'main',
   },
   {
@@ -245,6 +255,7 @@ export const portfolioProjects: PortfolioProject[] = [
       'Built responsive components, refactored reusable layouts, and improved site performance by 30%.',
     result: 'Delivered multiple production page updates for nonprofit clients through SFU Blueprint.',
     video: blueprintVideo,
+    poster: blueprintPoster,
     year: '2024',
     category: 'Nonprofit',
     group: 'professional',
@@ -289,6 +300,7 @@ export const portfolioProjects: PortfolioProject[] = [
       'Developed the storefront, improved page performance by 25%, and implemented analytics tracking for sales funnel visibility.',
     result: 'Shipped a production e-commerce site with measurably faster page loads and analytics-driven funnel insights.',
     video: fourVideo,
+    poster: fourPoster,
     year: '2024',
     category: 'E-Commerce',
     group: 'professional',

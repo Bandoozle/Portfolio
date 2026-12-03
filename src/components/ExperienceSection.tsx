@@ -181,22 +181,28 @@ const ExperienceSection = ({ id = 'experience' }: ExperienceSectionProps) => {
           </motion.div>
         </div>
 
-        <div className="mt-5 flex items-center justify-center gap-2" aria-label="Experience slides">
+        <div className="mt-2 flex items-center justify-center" aria-label="Experience slides">
           {ITEMS.map((entry, i) => (
+            // 44px hit area around the small visual dot
             <button
               key={entry.id}
               type="button"
               aria-label={`Show ${entry.org}`}
               aria-current={active === i}
               onClick={() => setActive(i)}
-              className={`h-2 rounded-full transition-[width,background-color] duration-250 ${
-                active === i ? 'w-6 bg-[#F4F4F4]' : 'w-2 bg-[#F4F4F4]/35'
-              }`}
-            />
+              className="flex h-11 min-w-11 items-center justify-center px-1"
+            >
+              <span
+                aria-hidden
+                className={`block h-2 rounded-full transition-[width,background-color] duration-200 ${
+                  active === i ? 'w-6 bg-[#F4F4F4]' : 'w-2 bg-[#F4F4F4]/35'
+                }`}
+              />
+            </button>
           ))}
         </div>
         <p
-          className="mt-3 text-center text-[0.78rem] tracking-[-0.01em] text-[#F4F4F4]/45"
+          className="mt-1 text-center text-[0.78rem] tracking-[-0.01em] text-[#F4F4F4]/70"
           style={FONT_DISPLAY}
         >
           Swipe to explore

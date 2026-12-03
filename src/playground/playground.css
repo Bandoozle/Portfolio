@@ -1,0 +1,15 @@
+/* Playground-only overrides: the live site scrolls inside <main>; here the document scrolls. */
+html.pg,
+html.pg body {
+  overflow: visible;
+  overflow-x: clip;
+  height: auto;
+  scroll-behavior: auto;
+}
+html.pg,
+html.pg * {
+  scrollbar-width: auto;
+}
+html.pg *::-webkit-scrollbar {
+  display: initial;
+}

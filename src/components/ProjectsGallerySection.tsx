@@ -1,7 +1,8 @@
 import { AnimatePresence, motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { portfolioProjects, type PortfolioProject } from '../data/portfolioProjects'
-import ProjectDetailView from './ProjectDetailView'
+import ProjectCaseStudy from './ProjectCaseStudy'
+import { projectHint } from '../data/hints'
 
 import { FONT_DISPLAY } from '../theme/fonts'
 import Reveal, { RevealWords } from './Reveal'
@@ -18,6 +19,10 @@ const PLACEHOLDER_TINTS = ['#191816', '#1e1d1a', '#161614', '#222220']
 
 /** Column scroll speeds (px) — odd/even columns move opposite directions */
 const COLUMN_Y_SPEED = [-36, 28, -30, 24]
+
+/** Intrinsic size of every project still / video (all 16:9). Reserves layout before media loads. */
+const MEDIA_W = 1280
+const MEDIA_H = 720
 
 const formatIndex = (index: number) => `/${String(index + 1).padStart(3, '0')}`
 
@@ -270,7 +275,7 @@ const ViewToggle = ({
           type="button"
           onClick={() => onChange(id)}
           aria-pressed={active}
-          className={`rounded-full px-[1.2em] py-[0.55em] font-normal leading-none tracking-[-0.01em] transition-colors duration-200 ${
+          className={`max-sm:min-h-11 rounded-full px-[1.2em] py-[0.55em] font-normal leading-none tracking-[-0.01em] transition-colors duration-200 ${
             active
               ? 'bg-[var(--site-accent)] text-[#F4F4F4]'
               : 'bg-transparent text-[var(--site-ink)]/70 hover:text-[var(--site-ink)]'
@@ -295,7 +300,7 @@ const ProjectSearch = ({
     <svg
       aria-hidden
       viewBox="0 0 24 24"
-      className="pointer-events-none absolute left-[0.95em] h-[1em] w-[1em] text-[var(--site-ink)]/45"
+      className="pointer-events-none absolute left-[0.95em] h-[1em] w-[1em] text-[var(--site-ink)]/60"
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
@@ -310,7 +315,7 @@ const ProjectSearch = ({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder="Search projects"
-      className="w-full rounded-full border border-[var(--site-ink)]/15 bg-[var(--site-ink)]/[0.04] py-[0.55em] pl-[2.55em] pr-[1.2em] text-[clamp(1.05rem,1.8vw,1.3rem)] font-normal leading-none tracking-[-0.01em] text-[var(--site-ink)] outline-none placeholder:text-[var(--site-ink)]/40 transition-[border-color,background-color] duration-200 focus:border-[var(--site-ink)]/30 focus:bg-[var(--site-ink)]/[0.06]"
+      className="max-sm:min-h-11 w-full rounded-full border border-[var(--site-ink)]/15 bg-[var(--site-ink)]/[0.04] py-[0.55em] pl-[2.55em] pr-[1.2em] text-[clamp(1.05rem,1.8vw,1.3rem)] font-normal leading-none tracking-[-0.01em] text-[var(--site-ink)] outline-none placeholder:text-[var(--site-ink)]/60 transition-[border-color,background-color] duration-200 focus:border-[var(--site-ink)]/30 focus:bg-[var(--site-ink)]/[0.06]"
       style={FONT_DISPLAY}
     />
   </label>
@@ -321,10 +326,13 @@ const ProjectImage = ({
   index,
   className = '',
   eager = false,
+  caseStudyId,
 }: {
   project: PortfolioProject
   index: number
   className?: string
+  /** Marks this media as a thumbnail the case study can fly from and back into. */
+  caseStudyId?: number
   /** When true, skip viewport gating (e.g. list cursor preview). */
   eager?: boolean
 }) => {
@@ -339,28 +347,35 @@ const ProjectImage = ({
 
   useEffect(() => {
     const video = videoRef.current
+    // Reduced motion: keep the poster still instead of autoplaying loops.
+    if (video && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     if (!video || eager) {
       if (video && eager) void video.play().catch(() => {})
       return
     }
 
-    const root = video.closest('#projects')
+    // Root must be the viewport. #projects contains every card, so using it as
+    // the root made every video "visible" and downloaded all of them on load.
+    // Start (download + decode) only once the card has settled in view, so
+    // flinging past the grid doesn't spin up several HD decoders mid-scroll.
+    let settleTimer = 0
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.2) {
-          void video.play().catch(() => {})
+        window.clearTimeout(settleTimer)
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+          settleTimer = window.setTimeout(() => void video.play().catch(() => {}), 220)
         } else {
           video.pause()
         }
       },
       {
-        root: root instanceof Element ? root : null,
-        threshold: [0, 0.2, 0.5],
-        rootMargin: '40px 0px',
+        root: null,
+        threshold: [0, 0.5],
       },
     )
     io.observe(video)
     return () => {
+      window.clearTimeout(settleTimer)
       io.disconnect()
       video.pause()
     }
@@ -389,6 +404,7 @@ const ProjectImage = ({
   return (
     <div
       ref={panelRef}
+      data-cs-media={caseStudyId}
       onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
@@ -403,19 +419,24 @@ const ProjectImage = ({
         <video
           ref={videoRef}
           src={project.video}
+          poster={project.poster}
+          width={MEDIA_W}
+          height={MEDIA_H}
           className={mediaClass}
           loop
           muted
           playsInline
           preload="none"
-          aria-label={`${project.title} preview`}
+          aria-hidden
         />
       ) : project.image ? (
         <img
           src={project.image}
           alt=""
+          width={MEDIA_W}
+          height={MEDIA_H}
           className={mediaClass}
-          loading="lazy"
+          loading={eager ? 'eager' : 'lazy'}
           decoding="async"
         />
       ) : (
@@ -475,6 +496,8 @@ const GridProjectCard = ({
     >
       <motion.button
         type="button"
+        data-hint={projectHint(project)}
+        data-hint-place="inside-start"
         onClick={() => onSelect(project.id)}
         style={
           PANEL_CENTER_DIM_ENABLED
@@ -485,7 +508,7 @@ const GridProjectCard = ({
           PANEL_CENTER_DIM_ENABLED ? ' will-change-[filter,opacity]' : ''
         }`}
       >
-        <ProjectImage project={project} index={index} />
+        <ProjectImage project={project} index={index} caseStudyId={project.id} />
         <div className="mt-3 flex items-start justify-between gap-4 md:mt-4">
           <h3
             className="min-w-0 text-[clamp(0.85rem,1.4vw,1.15rem)] font-bold uppercase leading-[1.05] tracking-[0.04em] text-[var(--site-ink)]"
@@ -495,13 +518,13 @@ const GridProjectCard = ({
           </h3>
           <div className="shrink-0 text-right">
             <p
-              className="text-[0.62rem] font-medium uppercase tracking-[0.14em] text-[var(--site-ink)]"
+              className="text-[0.7rem] font-medium uppercase tracking-[0.12em] text-[var(--site-ink)]"
               style={FONT_DISPLAY}
             >
               {project.year}
             </p>
             <p
-              className="mt-0.5 max-w-[14ch] text-[0.58rem] font-medium uppercase leading-tight tracking-[0.12em] text-[var(--site-ink)]"
+              className="mt-0.5 max-w-[14ch] text-[0.66rem] font-medium uppercase leading-tight tracking-[0.12em] text-[var(--site-ink)]"
               style={FONT_DISPLAY}
             >
               {project.category}
@@ -682,7 +705,7 @@ const ListCursorPreview = ({
       }}
       aria-hidden
     >
-      <ProjectImage project={project} index={index} eager />
+      <ProjectImage project={project} index={index} eager caseStudyId={project.id} />
     </motion.div>
   )
 }
@@ -760,11 +783,6 @@ const ProjectsGallerySection = () => {
   const panelWidth = useGridPanelWidth(projectsInnerRef)
 
   const filteredProjects = useMemo(() => filterProjects(searchQuery), [searchQuery])
-
-  const selectedProject =
-    selectedProjectId !== null
-      ? portfolioProjects.find((project) => project.id === selectedProjectId) ?? null
-      : null
 
   const openProject = (id: number) => setSelectedProjectId(id)
   const closeProject = () => setSelectedProjectId(null)
@@ -902,11 +920,7 @@ const ProjectsGallerySection = () => {
         ) : null}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {selectedProject ? (
-          <ProjectDetailView key={selectedProject.id} project={selectedProject} onClose={closeProject} />
-        ) : null}
-      </AnimatePresence>
+      <ProjectCaseStudy openId={selectedProjectId} projects={filteredProjects} onClose={closeProject} />
     </section>
   )
 }

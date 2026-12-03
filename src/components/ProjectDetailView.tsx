@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { PortfolioProject } from '../data/portfolioProjects'
 import ProjectTechStack from './ProjectTechStack'
@@ -8,15 +8,49 @@ import { FONT_BODY, FONT_DISPLAY } from '../theme/fonts'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
+
 type ProjectDetailViewProps = {
   project: PortfolioProject
   onClose: () => void
 }
 
 const ProjectDetailView = ({ project, onClose }: ProjectDetailViewProps) => {
+  const panelRef = useRef<HTMLElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  // Parent passes a new function each render; keep the latest without re-running setup.
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
   useEffect(() => {
+    // Remember what opened the dialog so focus can return there on close.
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    closeRef.current?.focus({ preventScroll: true })
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onCloseRef.current()
+        return
+      }
+      if (event.key !== 'Tab' || !panelRef.current) return
+      // Keep Tab / Shift+Tab inside the dialog.
+      const items = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (el) => el.offsetParent !== null,
+      )
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      const inside = panelRef.current.contains(active)
+      if (event.shiftKey && (active === first || !inside)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (active === last || !inside)) {
+        event.preventDefault()
+        first.focus()
+      }
     }
 
     const locked: { el: HTMLElement; overflowY: string; overflow: string }[] = []
@@ -42,8 +76,9 @@ const ProjectDetailView = ({ project, onClose }: ProjectDetailViewProps) => {
         el.style.overflow = overflow
         el.style.overflowY = overflowY
       })
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
     }
-  }, [onClose])
+  }, [])
 
   const hasMedia = Boolean(project.video || project.image)
 
@@ -60,6 +95,7 @@ const ProjectDetailView = ({ project, onClose }: ProjectDetailViewProps) => {
       onClick={onClose}
     >
       <motion.article
+        ref={panelRef}
         initial={{ opacity: 0, y: 32 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 24 }}
@@ -69,12 +105,13 @@ const ProjectDetailView = ({ project, onClose }: ProjectDetailViewProps) => {
       >
         <header className="sticky top-0 z-20 flex shrink-0 items-center justify-between gap-3 border-b border-[#E5E5E0]/10 bg-[#191816] px-4 py-3 sm:absolute sm:inset-x-0 sm:top-0 sm:z-10 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0">
           <p
-            className="min-w-0 truncate text-[0.62rem] font-medium uppercase tracking-[0.18em] text-[#E5E5E0]/40 sm:hidden"
+            className="min-w-0 truncate text-[0.62rem] font-medium uppercase tracking-[0.18em] text-[#E5E5E0]/65 sm:hidden"
             style={FONT_DISPLAY}
           >
             {project.title}
           </p>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             className="ml-auto flex h-11 min-w-[2.75rem] shrink-0 items-center justify-center gap-2 rounded-[3px] border border-solid px-3 text-[#E5E5E0]/70 transition-colors duration-200 hover:border-[#E5E5E0]/40 hover:text-[#E5E5E0] sm:absolute sm:right-4 sm:top-4 sm:px-0"
@@ -101,6 +138,9 @@ const ProjectDetailView = ({ project, onClose }: ProjectDetailViewProps) => {
               {project.video ? (
                 <video
                   src={project.video}
+                  poster={project.poster}
+                  width={1280}
+                  height={720}
                   className="max-h-[34dvh] w-full object-contain sm:max-h-[50vh] md:max-h-full"
                   autoPlay
                   loop
@@ -113,6 +153,8 @@ const ProjectDetailView = ({ project, onClose }: ProjectDetailViewProps) => {
                 <img
                   src={project.image}
                   alt=""
+                  width={1280}
+                  height={720}
                   className="max-h-[34dvh] w-full object-contain sm:max-h-[50vh] md:max-h-full"
                 />
               ) : (
@@ -130,7 +172,7 @@ const ProjectDetailView = ({ project, onClose }: ProjectDetailViewProps) => {
             <div className="flex flex-col gap-6 p-6 md:p-8 lg:p-10">
             <div>
               <p
-                className="text-[0.62rem] font-medium uppercase tracking-[0.18em] text-[#E5E5E0]/40"
+                className="text-[0.62rem] font-medium uppercase tracking-[0.18em] text-[#E5E5E0]/65"
                 style={FONT_DISPLAY}
               >
                 {project.year} · {project.category}
@@ -152,7 +194,7 @@ const ProjectDetailView = ({ project, onClose }: ProjectDetailViewProps) => {
 
             <ProjectTechStack stack={project.stack} variant="dark" />
 
-            <p className="text-[0.95rem] leading-[1.75] text-[#E5E5E0]/60" style={FONT_BODY}>
+            <p className="text-[0.95rem] leading-[1.75] text-[#E5E5E0]/75" style={FONT_BODY}>
               {project.description}
             </p>
 

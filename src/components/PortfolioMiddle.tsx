@@ -5,9 +5,9 @@
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion'
 import { Github, Linkedin, Mail, Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
-import about1 from '../images/about1.jpeg'
-import about3 from '../images/about3.jpeg'
-import footerMarcoImage from '../images/footer_marco.jpg'
+import about1 from '../images/optimized/about1.webp'
+import about3 from '../images/optimized/about3.webp'
+import footerMarcoImage from '../images/optimized/footer_marco.webp'
 import { cssInk } from '../theme/palette'
 import { FONT_BODY, FONT_DISPLAY } from '../theme/fonts'
 import ContactDraw from './ContactDraw'
@@ -352,7 +352,7 @@ const FaqSection = () => {
                   className="mt-6 inline-flex items-center rounded-full bg-[#6840FF] px-[1.2em] py-[0.7em] text-center text-[clamp(1.15rem,4.2vw,1.45rem)] font-normal leading-none tracking-[-0.03em] text-[#F4F4F4] transition-opacity duration-200 hover:opacity-85 sm:mt-8 sm:px-[1.35em] md:text-[clamp(1.55rem,3.2vw,2.25rem)]"
                 style={FONT_DISPLAY}
               >
-                More questions? Book a call
+                More questions? Message me
               </a>
               </Reveal>
             </div>
@@ -462,7 +462,7 @@ const CtaSection = () => {
                   target={external ? '_blank' : undefined}
                   rel={external ? 'noreferrer' : undefined}
                   aria-label={link.label}
-                  className="cursor-pointer text-center text-[clamp(1.65rem,4.2vw,2.85rem)] font-normal tracking-[-0.04em]"
+                  className="cursor-pointer text-center text-[clamp(1.65rem,4.2vw,2.85rem)] font-normal tracking-[-0.04em] max-md:inline-flex max-md:h-12 max-md:w-12 max-md:items-center max-md:justify-center"
                   style={FONT_DISPLAY}
                   onMouseEnter={() => setActive(i)}
                   onFocus={() => setActive(i)}

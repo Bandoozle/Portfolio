@@ -1,14 +1,15 @@
 import { motion, useReducedMotion } from 'framer-motion'
-import { Liquid } from 'liquid-gooey'
-import { Briefcase, Home, Layers, Mail, MessageCircleQuestion, Plus, Sparkles, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import AboutMeSection from './AboutMeSection'
+import MobileNav from './MobileNav'
 import HeroAboutDraw from './HeroAboutDraw'
-import about1 from '../images/about1.jpeg'
-import about2 from '../images/about2.jpeg'
-import about3 from '../images/about3.jpeg'
-import about4 from '../images/about4.jpeg'
+import about1 from '../images/optimized/about1.webp'
+import about2 from '../images/optimized/about2.webp'
+import about3 from '../images/optimized/about3.webp'
+import about4 from '../images/optimized/about4.webp'
 import { preloadPortfolioAssets } from '../preloadPortfolioAssets'
+import { createMomentum, type Momentum, type MomentumFrame } from './heroMomentum'
+import { HINTS } from '../data/hints'
 import { FONT_DISPLAY } from '../theme/fonts'
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -19,8 +20,11 @@ const ARC_IMAGES = [about1, about2, about3, about4] as const
 /** Repeat so the denser ribbon still fills the wheel */
 const ARC_ITEMS = [...ARC_IMAGES, ...ARC_IMAGES, ...ARC_IMAGES, ...ARC_IMAGES, ...ARC_IMAGES] as const
 
-/** Slow continuous orbit (deg/sec) */
-const ARC_SPEED_DEG = 2.5
+/**
+ * On load the wheel gets one gentle push that eases to rest (deg/s, time constant in s).
+ * Visible motion ends within ~4s, so there is no endless orbit and no pause control.
+ */
+const ARC_INTRO = { vel: 14, tau: 1.2 }
 
 /**
  * Landscape cards (~5:4). Radius + slot count keep neighbor gaps close to
@@ -55,22 +59,6 @@ const MENU_LINKS = [
   { label: 'Questions', href: '#faq' },
   { label: 'Contact', href: '#contact' },
 ] as const
-
-/** Mobile gooey menu — 6 tabs in a tight upward arc (Home covers About). */
-const MOBILE_NAV_LINKS: {
-  label: string
-  href: string
-  Icon: LucideIcon
-  x: number
-  y: number
-}[] = [
-  { label: 'Home', href: '#hero', Icon: Home, x: -103, y: -38 },
-  { label: 'Projects', href: '#projects', Icon: Layers, x: -74, y: -82 },
-  { label: 'What I Do', href: '#what-i-do', Icon: Sparkles, x: -27, y: -107 },
-  { label: 'Experience', href: '#experience', Icon: Briefcase, x: 27, y: -107 },
-  { label: 'Questions', href: '#faq', Icon: MessageCircleQuestion, x: 74, y: -82 },
-  { label: 'Contact', href: '#contact', Icon: Mail, x: 103, y: -38 },
-]
 
 /**
  * Per-tab landing offset (px). Change these, save, then click the tab again.
@@ -150,7 +138,6 @@ const onNavHashClick = (event: MouseEvent<HTMLAnchorElement>) => {
 
 const StickyNav = () => {
   const [overExperience, setOverExperience] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
     const scroller = document.querySelector('[data-main] main')
@@ -162,136 +149,33 @@ const StickyNav = () => {
         setOverExperience(false)
         return
       }
+      // Desktop bar only: it darkens slightly while it floats over the dark Experience band.
       const rect = experience.getBoundingClientRect()
-      const mobile = window.matchMedia('(max-width: 639px)').matches
-      if (mobile) {
-        const navBand = window.innerHeight - 72
-        setOverExperience(rect.top < window.innerHeight && rect.bottom > navBand)
-      } else {
-        const navBand = 96
-        setOverExperience(rect.top < navBand && rect.bottom > navBand)
-      }
-    }
-
-    const onResize = () => {
-      if (window.matchMedia('(min-width: 640px)').matches) setMenuOpen(false)
-      update()
+      const navBand = 96
+      setOverExperience(rect.top < navBand && rect.bottom > navBand)
     }
 
     scroller.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', onResize)
+    window.addEventListener('resize', update)
     update()
     return () => {
       scroller.removeEventListener('scroll', update)
-      window.removeEventListener('resize', onResize)
+      window.removeEventListener('resize', update)
     }
   }, [])
 
   const barBg = overExperience ? '#2E2B2B' : '#201D1D'
   const barBorder = '2px solid rgba(244, 244, 244, 0.28)'
 
-  const handleMobileNavClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    setMenuOpen(false)
-    onNavHashClick(event)
-  }
-
   return (
     <>
-      {/* Mobile — liquid gooey plus menu */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2 sm:hidden">
-        <nav
-          className="pointer-events-auto text-[#F4F4F4]"
-          style={FONT_DISPLAY}
-          aria-label="Primary"
-        >
-          <Liquid
-            blur={3.5}
-            contrast={22}
-            fill={barBg}
-            shadow="0 10px 28px rgba(0,0,0,0.28)"
-            filterPadding={48}
-            className="relative h-[10.5rem] w-[min(100vw-1.25rem,16.5rem)]"
-          >
-            {MOBILE_NAV_LINKS.map((link, i) => {
-              const Icon = link.Icon
-              return (
-                <Liquid.Item
-                  key={link.href}
-                  x={menuOpen ? link.x : 0}
-                  y={menuOpen ? link.y : 0}
-                  transition="bouncy"
-                  delay={menuOpen ? i * 28 : (MOBILE_NAV_LINKS.length - 1 - i) * 18}
-                  radius={24}
-                  style={{
-                    position: 'absolute',
-                    left: '50%',
-                    bottom: 8,
-                    width: 48,
-                    height: 48,
-                    marginLeft: -24,
-                  }}
-                >
-                  <a
-                    href={link.href}
-                    onClick={handleMobileNavClick}
-                    tabIndex={menuOpen ? 0 : -1}
-                    aria-label={link.label}
-                    aria-hidden={!menuOpen}
-                    className="flex h-12 w-12 items-center justify-center rounded-full bg-transparent text-[#F4F4F4] transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:opacity-80 active:scale-[0.96]"
-                    style={{
-                      pointerEvents: menuOpen ? 'auto' : 'none',
-                      opacity: menuOpen ? 1 : 0,
-                    }}
-                  >
-                    <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden />
-                  </a>
-                </Liquid.Item>
-              )
-            })}
-
-            <Liquid.Item
-              radius={24}
-              style={{
-                position: 'absolute',
-                left: '50%',
-                bottom: 8,
-                width: 48,
-                height: 48,
-                marginLeft: -24,
-              }}
-            >
-              <button
-                type="button"
-                aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((open) => !open)}
-                className="relative flex h-12 w-12 items-center justify-center rounded-full bg-transparent text-[#F4F4F4] active:scale-[0.96]"
-              >
-                <span className="relative flex h-5 w-5 items-center justify-center">
-                  <Plus
-                    className={`absolute h-5 w-5 transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
-                      menuOpen
-                        ? 'scale-[0.25] rotate-45 opacity-0 blur-[4px]'
-                        : 'scale-100 rotate-0 opacity-100 blur-0'
-                    }`}
-                    strokeWidth={2}
-                    aria-hidden
-                  />
-                  <X
-                    className={`absolute h-5 w-5 transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
-                      menuOpen
-                        ? 'scale-100 rotate-0 opacity-100 blur-0'
-                        : 'scale-[0.25] -rotate-45 opacity-0 blur-[4px]'
-                    }`}
-                    strokeWidth={2}
-                    aria-hidden
-                  />
-                </span>
-              </button>
-            </Liquid.Item>
-          </Liquid>
-        </nav>
-      </div>
+      {/* Mobile — compact floating toolbar (ribbon · section · previous/next) */}
+      <MobileNav
+        navigate={(hash) => {
+          scrollMainToHash(hash)
+          history.pushState(null, '', hash)
+        }}
+      />
 
       {/* Desktop — full tab bar */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-50 hidden justify-center px-4 pt-6 sm:flex md:px-5 md:pt-7">
@@ -420,125 +304,260 @@ const HeroCaption = () => (
  * so the crest never needs aggressive clipping that would cut the top cards.
  * Desktop / tablet only — mobile uses ImageCarousel.
  */
+/** Lift + shadow while the photos are held (desktop wheel and mobile strip share it). */
+const HELD_FRAME =
+  'transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none group-data-[held]/photos:scale-[1.025] group-data-[held]/photos:shadow-[0_18px_40px_-18px_rgba(32,29,29,0.45)]'
+
+const PHOTO_STAGE_LABEL = 'Photos of Marco. Drag, or use the left and right arrow keys, to spin.'
+
+/**
+ * Pointer handling for a momentum strip. Mouse drags start at once; touch drags only
+ * after the finger has clearly moved sideways, so vertical swipes stay native page
+ * scrolls (with `touch-action: pan-y`, the browser cancels the pointer when it scrolls).
+ */
+const useMomentumDrag = (
+  engine: React.RefObject<Momentum | null>,
+  pxToUnits: (px: number) => number,
+  onTouch: () => void,
+) => {
+  const ptr = useRef<null | { id: number; x: number; y: number; locked: boolean; mouse: boolean }>(null)
+  const [held, setHeld] = useState(false)
+
+  const end = (e: React.PointerEvent<HTMLElement>, throwIt: boolean) => {
+    const p = ptr.current
+    if (!p || p.id !== e.pointerId) return
+    ptr.current = null
+    setHeld(false)
+    if (p.locked) engine.current?.release(e.timeStamp, throwIt)
+  }
+
+  const handlers = {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.button !== 0 || !engine.current || ptr.current) return
+      const mouse = e.pointerType === 'mouse'
+      ptr.current = { id: e.pointerId, x: e.clientX, y: e.clientY, locked: mouse, mouse }
+      if (mouse) {
+        e.currentTarget.setPointerCapture(e.pointerId)
+        engine.current.grab(e.timeStamp)
+        setHeld(true)
+      } else {
+        onTouch()
+      }
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      const p = ptr.current
+      if (!p || p.id !== e.pointerId || !engine.current) return
+      if (!p.locked) {
+        const dx = Math.abs(e.clientX - p.x)
+        const dy = Math.abs(e.clientY - p.y)
+        if (dy > 8 && dy > dx) {
+          ptr.current = null // a scroll: let the browser have it
+          return
+        }
+        if (dx < 8) return
+        p.locked = true
+        p.x = e.clientX
+        engine.current.grab(e.timeStamp)
+        setHeld(true)
+      }
+      engine.current.track(pxToUnits(e.clientX - p.x), e.timeStamp)
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLElement>) => end(e, true),
+    onPointerCancel: (e: React.PointerEvent<HTMLElement>) => end(e, false),
+  }
+
+  return { handlers, held }
+}
+
+/**
+ * Hovering or focusing the photos freezes any automatic motion (the intro push), so they
+ * hold still while someone looks at them or is about to drag. Dragging still works.
+ */
+const usePauseOnAttention = (engine: React.RefObject<Momentum | null>) => {
+  const hover = useRef(false)
+  const focus = useRef(false)
+  const sync = () => engine.current?.setPaused(hover.current || focus.current)
+  return {
+    onPointerEnter: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.pointerType !== 'mouse') return
+      hover.current = true
+      sync()
+    },
+    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.pointerType !== 'mouse') return
+      hover.current = false
+      sync()
+    },
+    onFocus: () => {
+      focus.current = true
+      sync()
+    },
+    onBlur: () => {
+      focus.current = false
+      sync()
+    },
+  }
+}
+
+const WHEEL_TAU = 0.55
+const WHEEL_MAX_VEL = 420 // deg/s
+const WHEEL_LEAN = 0.045 // deg of lean per deg/s
+const WHEEL_MAX_LEAN = 5
+const STEP_MS = 280
+
 const ImageArc = ({ reducedMotion }: { reducedMotion: boolean }) => {
   const wheelRef = useRef<HTMLDivElement>(null)
   const spokeRefs = useRef<(HTMLDivElement | null)[]>([])
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([])
+  const engine = useRef<Momentum | null>(null)
   const slot = 360 / ARC_ITEMS.length
+
+  const radiusPx = () => window.innerWidth * (parseFloat(ARC_RADIUS) / 100)
+  const { handlers, held } = useMomentumDrag(engine, (px) => (px / radiusPx()) * (180 / Math.PI), () => {})
+  const attention = usePauseOnAttention(engine)
 
   useEffect(() => {
     const wheel = wheelRef.current
     if (!wheel) return
 
-    const mq = window.matchMedia('(min-width: 640px)')
-    let rot = 0
-    let raf = 0
-    let last = performance.now()
+    // Last written state per spoke: only touch the DOM when a card crosses the
+    // horizon, instead of 40 style writes every frame.
+    const shown: (boolean | undefined)[] = []
+    let leanWritten = ''
 
-    const syncUpperHalf = (rotDeg: number) => {
+    const paint = ({ pos, lean }: MomentumFrame) => {
+      wheel.style.transform = `rotate(${pos}deg)`
+      const deg = Math.max(-WHEEL_MAX_LEAN, Math.min(WHEEL_MAX_LEAN, -lean * WHEEL_LEAN))
+      const leanStr = Math.abs(deg) < 0.01 ? '' : `rotate(${deg.toFixed(2)}deg)`
+      const leanChanged = leanStr !== leanWritten
+      leanWritten = leanStr
       spokeRefs.current.forEach((spoke, index) => {
         if (!spoke) return
-        let angleDeg = (slot * index + rotDeg) % 360
+        let angleDeg = (slot * index + pos) % 360
         if (angleDeg < 0) angleDeg += 360
         const onUpper = Math.cos((angleDeg * Math.PI) / 180) > 0.02
+        const card = cardRefs.current[index]
+        // Lean is written on each visible card's own transform (no inherited CSS vars).
+        if (onUpper && card && (leanChanged || shown[index] !== onUpper)) card.style.transform = leanStr
+        if (shown[index] === onUpper) return
+        shown[index] = onUpper
         spoke.style.visibility = onUpper ? 'visible' : 'hidden'
         spoke.style.opacity = onUpper ? '1' : '0'
       })
     }
 
-    const stop = () => {
-      cancelAnimationFrame(raf)
-      raf = 0
-    }
+    const e = createMomentum({ ambient: 0, intro: ARC_INTRO, dir: 1, tau: WHEEL_TAU, maxVel: WHEEL_MAX_VEL, stepMs: STEP_MS, paint })
+    engine.current = e
 
-    const start = () => {
-      if (!mq.matches || reducedMotion) {
-        stop()
-        syncUpperHalf(rot)
-        return
-      }
-      if (raf) return
-      last = performance.now()
-      const tick = (now: number) => {
-        const dt = Math.min(0.05, (now - last) / 1000)
-        last = now
-        rot = (rot + dt * ARC_SPEED_DEG) % 360
-        wheel.style.transform = `rotate(${rot}deg)`
-        syncUpperHalf(rot)
-        raf = requestAnimationFrame(tick)
-      }
-      raf = requestAnimationFrame(tick)
-    }
-
-    syncUpperHalf(rot)
-    start()
-    mq.addEventListener('change', start)
+    // Run only on desktop/tablet widths and while the hero is on screen.
+    const mq = window.matchMedia('(min-width: 640px)')
+    let onScreen = true
+    const sync = () => e.setOnScreen(onScreen && mq.matches)
+    const io = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting
+      sync()
+    })
+    if (wheel.parentElement) io.observe(wheel.parentElement)
+    mq.addEventListener('change', sync)
+    e.repaint()
+    sync()
     return () => {
-      mq.removeEventListener('change', start)
-      stop()
+      io.disconnect()
+      mq.removeEventListener('change', sync)
+      e.destroy()
+      engine.current = null
     }
-  }, [reducedMotion, slot])
+  }, [slot])
+
+  useEffect(() => {
+    engine.current?.setReduce(reducedMotion)
+  }, [reducedMotion])
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    // → brings the next photo in from the right (the wheel turns counter-clockwise).
+    engine.current?.step(event.key === 'ArrowRight' ? -1 : 1, slot)
+  }
 
   return (
     <div
-      className="relative z-[2] hidden w-screen max-w-none overflow-x-hidden overflow-y-hidden sm:block"
-      style={{
-        height: STAGE_H,
-        marginLeft: 'calc(50% - 50vw)',
-        ['--arc-radius' as string]: ARC_RADIUS,
-      }}
-      aria-hidden
+      className="group/photos relative z-[2] hidden w-screen max-w-none sm:block"
+      style={{ marginLeft: 'calc(50% - 50vw)' }}
+      data-held={held || undefined}
     >
-      {/* Crest band — wheel spokes only; no guide ring */}
       <div
-        ref={wheelRef}
-        className="absolute left-1/2 z-[2] will-change-transform"
+        role="group"
+        aria-roledescription="carousel"
+        aria-label={PHOTO_STAGE_LABEL}
+        data-hint={HINTS.photos}
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        {...handlers}
+        {...attention}
+        className="relative w-full select-none overflow-x-hidden overflow-y-hidden outline-none [touch-action:pan-y] focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-[var(--site-accent)]"
         style={{
-          top: `calc(${APEX_INSET} + ${ARC_RADIUS})`,
-          width: 0,
-          height: 0,
+          height: STAGE_H,
+          ['--arc-radius' as string]: ARC_RADIUS,
+          cursor: held ? 'grabbing' : 'grab',
         }}
       >
-        {ARC_ITEMS.map((src, index) => (
-          <div
-            key={`${src}-${index}`}
-            ref={(el) => {
-              spokeRefs.current[index] = el
-            }}
-            className="absolute left-0 top-0 will-change-[opacity,visibility]"
-            style={{
-              width: 0,
-              height: 0,
-              transform: `rotate(${slot * index}deg)`,
-              visibility: 'hidden',
-            }}
-          >
+        {/* Crest band — wheel spokes only; no guide ring */}
+        <div
+          ref={wheelRef}
+          className="absolute left-1/2 z-[2] will-change-transform"
+          style={{
+            top: `calc(${APEX_INSET} + ${ARC_RADIUS})`,
+            width: 0,
+            height: 0,
+          }}
+        >
+          {ARC_ITEMS.map((src, index) => (
             <div
-              className="absolute"
+              key={`${src}-${index}`}
+              ref={(el) => {
+                spokeRefs.current[index] = el
+              }}
+              className="absolute left-0 top-0 will-change-[opacity,visibility]"
               style={{
-                width: CARD_W,
-                height: CARD_H,
-                left: `calc(${CARD_W} / -2)`,
-                top: `calc((var(--arc-radius) * -1) - (${CARD_H} / 2))`,
+                width: 0,
+                height: 0,
+                transform: `rotate(${slot * index}deg)`,
+                visibility: 'hidden',
               }}
             >
               <div
-                className="box-border h-full w-full overflow-hidden rounded-[7px]"
-                style={{ padding: CARD_FRAME, backgroundColor: FRAME_COLOR }}
+                ref={(el) => {
+                  cardRefs.current[index] = el
+                }}
+                className="absolute"
+                style={{
+                  width: CARD_W,
+                  height: CARD_H,
+                  left: `calc(${CARD_W} / -2)`,
+                  top: `calc((var(--arc-radius) * -1) - (${CARD_H} / 2))`,
+                  transformOrigin: '50% 100%',
+                }}
               >
-                <div className="relative h-full w-full overflow-hidden rounded-[5px]" style={{ backgroundColor: FRAME_COLOR }}>
-                  <img
-                    src={src}
-                    alt=""
-                    className="absolute inset-0 block h-full w-full object-cover"
-                    draggable={false}
-                    loading="eager"
-                    decoding="async"
-                  />
+                <div
+                  className={`box-border h-full w-full overflow-hidden rounded-[7px] ${HELD_FRAME}`}
+                  style={{ padding: CARD_FRAME, backgroundColor: FRAME_COLOR }}
+                >
+                  <div className="relative h-full w-full overflow-hidden rounded-[5px]" style={{ backgroundColor: FRAME_COLOR }}>
+                    <img
+                      src={src}
+                      alt=""
+                      className="absolute inset-0 block h-full w-full object-cover"
+                      draggable={false}
+                      loading="eager"
+                      decoding="async"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -547,97 +566,149 @@ const ImageArc = ({ reducedMotion }: { reducedMotion: boolean }) => {
 /** Mobile — straight L→R marquee of the same hero images. */
 const CAROUSEL_CARD_W = 'min(68vw, 15.5rem)'
 const CAROUSEL_CARD_H = 'min(54vw, 12.25rem)'
-const CAROUSEL_SPEED_PX = 36
+/** Same gentle settle-to-rest push as the wheel, in px/s. */
+const CAROUSEL_INTRO = { vel: 90, tau: 1.2 }
 const CAROUSEL_ITEMS = [...ARC_IMAGES, ...ARC_IMAGES, ...ARC_IMAGES] as const
+const CAROUSEL_GAP_PX = 12
+const CAROUSEL_MAX_VEL = 3200 // px/s
+const CAROUSEL_LEAN = 0.004 // deg of lean per px/s
+const CAROUSEL_MAX_LEAN = 4
 
 const ImageCarousel = ({ reducedMotion }: { reducedMotion: boolean }) => {
   const trackRef = useRef<HTMLDivElement>(null)
+  const cardEls = useRef<(HTMLDivElement | null)[]>([])
+  const engine = useRef<Momentum | null>(null)
+  const { handlers, held } = useMomentumDrag(engine, (px) => px, () => {})
+  const attention = usePauseOnAttention(engine)
 
   useEffect(() => {
     const track = trackRef.current
-    if (!track || reducedMotion) return
+    if (!track) return
 
-    const mq = window.matchMedia('(max-width: 639px)')
-    let x = 0
-    let raf = 0
-    let last = performance.now()
     let loopWidth = 0
-
+    let leanWritten = ''
     const measure = () => {
       loopWidth = track.scrollWidth / 2
     }
 
-    const stop = () => {
-      cancelAnimationFrame(raf)
-      raf = 0
+    const paint = ({ pos, lean }: MomentumFrame) => {
+      let x = pos
+      if (loopWidth > 0) {
+        const wrapped = ((pos % loopWidth) + loopWidth) % loopWidth
+        x = wrapped === 0 ? 0 : wrapped - loopWidth
+      }
+      track.style.transform = x === 0 ? '' : `translate3d(${x}px, 0, 0)`
+      const deg = Math.max(-CAROUSEL_MAX_LEAN, Math.min(CAROUSEL_MAX_LEAN, -lean * CAROUSEL_LEAN))
+      const leanStr = Math.abs(deg) < 0.01 ? '' : `rotate(${deg.toFixed(2)}deg)`
+      if (leanStr === leanWritten) return
+      leanWritten = leanStr
+      cardEls.current.forEach((el) => {
+        if (el) el.style.transform = leanStr
+      })
     }
 
-    const start = () => {
-      if (!mq.matches) {
-        stop()
-        return
-      }
+    const e = createMomentum({
+      ambient: 0,
+      intro: CAROUSEL_INTRO,
+      dir: -1,
+      tau: WHEEL_TAU,
+      maxVel: CAROUSEL_MAX_VEL,
+      stepMs: STEP_MS,
+      paint,
+    })
+    engine.current = e
+
+    // Run only on phone widths and while the strip is on screen.
+    const mq = window.matchMedia('(max-width: 639px)')
+    let onScreen = true
+    const sync = () => {
       measure()
-      if (raf) return
-      last = performance.now()
-      const tick = (now: number) => {
-        const dt = Math.min(0.05, (now - last) / 1000)
-        last = now
-        x -= CAROUSEL_SPEED_PX * dt
-        if (loopWidth > 0 && -x >= loopWidth) x += loopWidth
-        track.style.transform = `translate3d(${x}px, 0, 0)`
-        raf = requestAnimationFrame(tick)
-      }
-      raf = requestAnimationFrame(tick)
+      e.setOnScreen(onScreen && mq.matches)
     }
-
-    start()
-    mq.addEventListener('change', start)
-    window.addEventListener('resize', measure)
+    const io = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting
+      sync()
+    })
+    if (track.parentElement) io.observe(track.parentElement)
+    mq.addEventListener('change', sync)
+    const onResize = () => {
+      measure()
+      e.repaint()
+    }
+    window.addEventListener('resize', onResize)
+    sync()
     return () => {
-      mq.removeEventListener('change', start)
-      window.removeEventListener('resize', measure)
-      stop()
+      io.disconnect()
+      mq.removeEventListener('change', sync)
+      window.removeEventListener('resize', onResize)
+      e.destroy()
+      engine.current = null
     }
+  }, [])
+
+  useEffect(() => {
+    engine.current?.setReduce(reducedMotion)
   }, [reducedMotion])
 
-  const renderCards = (keyPrefix: string) =>
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    const card = cardEls.current[0]
+    const unit = (card?.offsetWidth ?? 240) + CAROUSEL_GAP_PX
+    engine.current?.step(event.key === 'ArrowRight' ? -1 : 1, unit)
+  }
+
+  const renderCards = (keyPrefix: string, offset: number) =>
     CAROUSEL_ITEMS.map((src, index) => (
       <div
         key={`${keyPrefix}-${src}-${index}`}
-        className="box-border shrink-0 overflow-hidden rounded-[7px]"
-        style={{
-          width: CAROUSEL_CARD_W,
-          height: CAROUSEL_CARD_H,
-          padding: CARD_FRAME,
-          backgroundColor: FRAME_COLOR,
+        ref={(el) => {
+          cardEls.current[offset + index] = el
         }}
+        className="shrink-0"
+        style={{ width: CAROUSEL_CARD_W, height: CAROUSEL_CARD_H, transformOrigin: '50% 100%' }}
       >
-        <div className="relative h-full w-full overflow-hidden rounded-[5px]" style={{ backgroundColor: FRAME_COLOR }}>
-          <img
-            src={src}
-            alt=""
-            className="absolute inset-0 block h-full w-full object-cover"
-            draggable={false}
-            loading="eager"
-            decoding="async"
-          />
+        <div
+          className={`box-border h-full w-full overflow-hidden rounded-[7px] ${HELD_FRAME}`}
+          style={{ padding: CARD_FRAME, backgroundColor: FRAME_COLOR }}
+        >
+          <div className="relative h-full w-full overflow-hidden rounded-[5px]" style={{ backgroundColor: FRAME_COLOR }}>
+            <img
+              src={src}
+              alt=""
+              className="absolute inset-0 block h-full w-full object-cover"
+              draggable={false}
+              loading="eager"
+              decoding="async"
+            />
+          </div>
         </div>
       </div>
     ))
 
   return (
     <div
-      className="relative z-[2] w-screen max-w-none overflow-x-hidden sm:hidden"
+      className="group/photos relative z-[2] w-screen max-w-none sm:hidden"
       style={{ marginLeft: 'calc(50% - 50vw)' }}
-      aria-hidden
+      data-held={held || undefined}
     >
       <div
-        ref={trackRef}
-        className="flex w-max items-center gap-3 will-change-transform px-3 py-1"
+        role="group"
+        aria-roledescription="carousel"
+        aria-label={PHOTO_STAGE_LABEL}
+        data-hint={HINTS.photos}
+        data-hint-place="below"
+        data-hint-touch
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        {...handlers}
+        {...attention}
+        className="relative overflow-x-hidden outline-none [touch-action:pan-y] select-none focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--site-accent)]"
       >
-        {renderCards('a')}
-        {renderCards('b')}
+        <div ref={trackRef} className="flex w-max items-center gap-3 will-change-transform px-3 py-1">
+          {renderCards('a', 0)}
+          {renderCards('b', CAROUSEL_ITEMS.length)}
+        </div>
       </div>
     </div>
   )
@@ -659,7 +730,7 @@ const IntroHero = () => {
       >
         <StickyNav />
 
-        <div className="relative z-20 w-full px-3 sm:px-4 md:px-5 lg:px-6">
+        <div id="content" tabIndex={-1} className="relative z-20 w-full px-3 outline-none sm:px-4 md:px-5 lg:px-6">
           <motion.h1
             className="hero-mega-type mt-4 w-full font-normal text-[clamp(2.75rem,12vw,min(10rem,20svh))] leading-[0.82] tracking-[-0.05em] sm:mt-8"
             style={{ textTransform: 'none', fontWeight: 400 }}
