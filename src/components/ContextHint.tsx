@@ -11,7 +11,12 @@
  *  edges     near the right/bottom edge it flips to the other side of the cursor
  *  switch    moving straight into another hitbox swaps the text on the same bubble;
  *            within 300ms of one closing, the next opens instantly (no repeated delay)
- *  enter     spring, 0.25s visual, bounce 0.15: scale 0.9→1 from the corner nearest the cursor
+ *  look      a filled capsule, like a tag: no border, tail or shadow; one centred line of ink
+ *            text on a soft fill. Each hint has its own fill from a curated set (hints.ts),
+ *            or data-hint-tone="peach|lilac|butter|mint|sky" on the element
+ *  enter     spring, 0.25s visual, bounce 0.15: scale 0.9→1 from the corner nearest the cursor;
+ *            the fill arrives a shade deeper and settles to its tone over 450ms
+ *  tone      moving straight into a hitbox with another tone crossfades the fill (220ms)
  *  leave     leaving the hitbox (or the window) fades it out over 120ms
  *  discover  pressing/clicking the element dismisses its hint for the rest of the visit
  *  keyboard  focus-visible shows it anchored to the element after 150ms; blur hides it
@@ -28,10 +33,10 @@
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { HINT_TONES, hintTone, type HintTone } from '../data/hints'
 import { FONT_DISPLAY } from '../theme/fonts'
 
 const INK = '#201D1D'
-const PAPER = '#FFFDF8'
 const HOVER_DELAY = 350
 const FOCUS_DELAY = 150
 const WARM_MS = 300
@@ -39,14 +44,14 @@ const OFFSET = 14
 const GAP = 10
 const INSET = 12
 const EDGE = 12
-const MAX_W = 240
+const MAX_W = 300
 const TOUCH_SHOW_MS = 2600
 const SPRING = { type: 'spring', visualDuration: 0.25, bounce: 0.15 } as const
 /** Critically damped (damping = 2·√(k·m) ≈ 49): settles in ~50ms, no overshoot, barely trails. */
 const FOLLOW = { stiffness: 1500, damping: 49, mass: 0.4 }
 
 type Place = 'above' | 'below' | 'inside-start' | 'below-start'
-type Shown = { id: number; text: string; translate: string; origin: string; instant: boolean }
+type Shown = { id: number; text: string; tone: HintTone; translate: string; origin: string; instant: boolean }
 
 const modalOpen = () => !!document.querySelector('[aria-modal="true"]')
 
@@ -138,6 +143,7 @@ const ContextHint = () => {
       setShown((s) => ({
         id: keep && s ? s.id : ++seq,
         text,
+        tone: hintTone(text, el.dataset.hintTone),
         translate: p.translate,
         origin: p.origin,
         instant: instant || (keep && !!s),
@@ -275,22 +281,30 @@ const ContextHint = () => {
           key={shown.id}
           ref={bubble}
           aria-hidden
-          className="pointer-events-none fixed left-0 top-0 z-[120] w-max max-w-[15rem] rounded-[12px] border-[1.6px] px-3 py-2 text-[13.5px] leading-[1.35] tracking-[-0.01em]"
+          className="pointer-events-none fixed left-0 top-0 z-[120] w-max whitespace-nowrap rounded-full px-[14px] py-[7px] text-center text-[13.5px] leading-[1.25] tracking-[-0.01em]"
           style={{
             ...FONT_DISPLAY,
             x: reduce ? rawX : springX,
             y: reduce ? rawY : springY,
             translate: shown.translate,
             transformOrigin: shown.origin,
-            backgroundColor: PAPER,
-            borderColor: INK,
             color: INK,
-            boxShadow: '0 10px 24px -14px rgba(32,29,29,0.35)',
           }}
-          initial={still ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
+          initial={
+            still
+              ? { opacity: 0, backgroundColor: HINT_TONES[shown.tone].fill }
+              : { opacity: 0, scale: 0.9, backgroundColor: HINT_TONES[shown.tone].hover }
+          }
+          animate={{
+            opacity: 1,
+            scale: 1,
+            backgroundColor: HINT_TONES[shown.tone].fill,
+            transition: {
+              ...(still ? { duration: reduce ? 0.15 : 0.08 } : SPRING),
+              backgroundColor: { duration: shown.instant ? 0.22 : 0.45, ease: [0.23, 1, 0.32, 1] },
+            },
+          }}
           exit={{ opacity: 0, transition: { duration: 0.12, ease: 'easeOut' } }}
-          transition={still ? { duration: reduce ? 0.15 : 0.08 } : SPRING}
         >
           <motion.span
             key={shown.text}

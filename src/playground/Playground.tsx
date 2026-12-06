@@ -6,10 +6,17 @@ import { useEffect, useState, type ComponentType } from 'react'
 import { FONT_DISPLAY } from '../theme/fonts'
 import PhotoWheel from './prototypes/PhotoWheel'
 import CaseStudyTransition from './prototypes/CaseStudyTransition'
+import HintTags from './prototypes/HintTags'
 
 type Proto = { id: string; name: string; note: string; Comp: ComponentType }
 
 const PROTOS: Proto[] = [
+  {
+    id: 'hint-tags',
+    name: 'Hint tags',
+    note: 'The hint bubble restyled as a filled tag: no border, no tail, one tone per hint.',
+    Comp: HintTags,
+  },
   {
     id: 'case-study',
     name: 'Case study',
