@@ -1,10 +1,9 @@
 /**
  * Bento geometry. Everything lives in a fixed coordinate space (W × H) so the
- * ribbon always lines up with the cards; the whole composition scales with the
- * container width.
+ * tape strips always line up with the gaps between cards; the whole composition
+ * scales with the container width.
  */
 
-export type Pt = [number, number]
 export type Rect = { x: number; y: number; w: number; h: number }
 
 export type CardId = 'fullstack' | 'design' | 'engineering' | 'toolkit'
@@ -25,9 +24,8 @@ export type BentoLayout = {
   title: number
   body: number
   cards: Record<CardId, CardLayout>
-  ribbon: { points: Pt[]; thickness: number; amp: number }
-  /** Regions where the ribbon passes IN FRONT of the illustrations. */
-  front: Rect[]
+  /** Tape strips pinning neighbouring cards together (centre, length, rotation in degrees). */
+  tapes: { x: number; y: number; len: number; rot: number }[]
 }
 
 export const DESKTOP: BentoLayout = {
@@ -59,31 +57,11 @@ export const DESKTOP: BentoLayout = {
       art: { x: 330, y: 6, w: 660, h: 252 },
     },
   },
-  ribbon: {
-    thickness: 30,
-    amp: 9,
-    points: [
-      [210, 310],
-      [340, 262],
-      [452, 226],
-      [540, 206],
-      [630, 248],
-      [760, 262],
-      [880, 238],
-      [960, 290],
-      [950, 372],
-      [860, 440],
-      [800, 510],
-      [770, 590],
-      [690, 640],
-      [600, 600],
-      [500, 660],
-      [400, 684],
-    ],
-  },
-  // Regions where the ribbon passes over the artwork. Currently none: every
-  // illustration sits in front of the ribbon so nothing interactive gets covered.
-  front: [],
+  tapes: [
+    { x: 488, y: 196, len: 78, rot: -7 },
+    { x: 948, y: 250, len: 70, rot: 84 },
+    { x: 488, y: 508, len: 84, rot: 36 },
+  ],
 }
 
 export const MOBILE: BentoLayout = {
@@ -115,30 +93,9 @@ export const MOBILE: BentoLayout = {
       art: { x: 0, y: 120, w: 360, h: 250 },
     },
   },
-  ribbon: {
-    thickness: 22,
-    amp: 5,
-    points: [
-      [100, 330],
-      [230, 300],
-      [318, 350],
-      [326, 416],
-      [322, 486],
-      [270, 560],
-      [130, 600],
-      [110, 660],
-      [230, 700],
-      [322, 730],
-      [326, 800],
-      [270, 870],
-      [130, 910],
-      [110, 970],
-      [240, 1010],
-      [322, 1042],
-      [322, 1110],
-      [250, 1190],
-      [170, 1230],
-    ],
-  },
-  front: [],
+  tapes: [
+    { x: 296, y: 417, len: 64, rot: 82 },
+    { x: 66, y: 730, len: 64, rot: -84 },
+    { x: 300, y: 1042, len: 64, rot: 80 },
+  ],
 }

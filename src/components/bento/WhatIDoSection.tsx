@@ -2,9 +2,9 @@
  * "What I Do" — an illustrated, interactive bento.
  *
  * The composition lives in a fixed coordinate space (see layout.ts) and scales
- * with its container, so the white ribbon always threads through the same
- * spots in the cards. Two layouts: the asymmetric desktop/tablet bento and a
- * stacked mobile arrangement with its own ribbon route.
+ * with its container, so the tape strips always land on the same gaps between
+ * cards. Two layouts: the asymmetric desktop/tablet bento and a stacked mobile
+ * arrangement with its own tape positions.
  */
 
 import { motion, useInView, useReducedMotion } from 'framer-motion'
@@ -15,7 +15,7 @@ import DesignArt from './DesignArt'
 import EngineeringArt from './EngineeringArt'
 import FullStackArt from './FullStackArt'
 import ToolkitArt from './ToolkitArt'
-import Ribbon from './Ribbon'
+import Tape from './Tape'
 import { HINTS } from '../../data/hints'
 import { DESKTOP, MOBILE, type BentoLayout, type CardId } from './layout'
 import { C, type ArtProps } from './shared'
@@ -147,7 +147,7 @@ const BentoCard = ({ def, layout, entered, running, reduceMotion }: CardProps) =
 
   return (
     <>
-      {/* card surface — sits under the ribbon's back layer */}
+      {/* card surface */}
       <motion.div
         aria-hidden
         className="absolute"
@@ -155,7 +155,7 @@ const BentoCard = ({ def, layout, entered, running, reduceMotion }: CardProps) =
         {...motionProps}
       />
 
-      {/* card content — sits above the ribbon's back layer */}
+      {/* card content, above its surface */}
       <motion.article
         className="absolute overflow-hidden"
         style={{ ...box, zIndex: 2, color: C.ink }}
@@ -277,18 +277,7 @@ const WhatIDoSection = () => {
             />
           ))}
 
-          <Ribbon
-            key={compact ? 'm' : 'd'}
-            w={layout.W}
-            h={layout.H}
-            points={layout.ribbon.points}
-            thickness={layout.ribbon.thickness}
-            amp={layout.ribbon.amp}
-            front={layout.front}
-            play={entered}
-            run={inView}
-            reduceMotion={reduceMotion}
-          />
+          <Tape layout={layout} play={entered} reduceMotion={reduceMotion} />
         </div>
       </div>
     </section>

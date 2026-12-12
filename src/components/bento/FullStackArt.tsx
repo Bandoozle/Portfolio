@@ -1,443 +1,211 @@
 /**
- * Full-Stack illustration (orange card).
- * A loosely scattered set of panels — browser, code editor, database, toast —
- * that snap together into a small working interface on hover / tap.
+ * Full-Stack illustration (orange card): a browser window over its code, and a deploy pill.
+ * At rest the two sit loosely apart and the page is a draft. On hover they snap
+ * together, the page builds from the code and a check pops. A click (or tap) on
+ * deploy rebuilds it and holds it together for a moment. Reduced motion: no
+ * travel, the built state simply shows.
  */
+import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { FONT, LIFT, MINT, SETTLE, TONES, type ArtProps } from './shared'
 
-import { motion } from 'framer-motion'
-import { useEffect, useId, useState, type ReactNode } from 'react'
-import {
-  C,
-  CheckerPattern,
-  SPRING_LOOSE,
-  SPRING_SNAP,
-  SW,
-  cleanId,
-  outline,
-  type ArtProps,
-} from './shared'
+const T = TONES.fullstack
 
-type PartProps = {
-  children: ReactNode
-  rest: { x?: number; y?: number; rotate?: number; scale?: number; opacity?: number }
-  from: { x?: number; y?: number; rotate?: number; scale?: number }
-  delay?: number
-}
-
-/** A panel that eases between scattered → assembled. */
-const Part = ({ children, rest, from, delay = 0 }: PartProps) => (
-  <motion.g
-    variants={{
-      hidden: { opacity: 0, x: 0, y: 0, rotate: 0, scale: 1, ...from },
-      rest: {
-        x: 0,
-        y: 0,
-        rotate: 0,
-        scale: 1,
-        opacity: 1,
-        ...rest,
-        transition: { ...SPRING_LOOSE, delay },
-      },
-      assembled: {
-        x: 0,
-        y: 0,
-        rotate: 0,
-        scale: 1,
-        opacity: 1,
-        transition: { ...SPRING_SNAP, delay: delay * 0.6 },
-      },
-    }}
-  >
-    {children}
-  </motion.g>
-)
+const CODE = { x: 196, y: 50, w: 236, h: 176, tilt: 7 }
+const WIN = { x: 48, y: 96, w: 268, h: 196, tilt: -6 }
+const HEAD = 40
 
 const CODE_LINES: { dx: number; w: number; c: string }[][] = [
-  [
-    { dx: 0, w: 26, c: C.pink },
-    { dx: 32, w: 44, c: C.cream },
-    { dx: 82, w: 30, c: C.yellow },
-  ],
-  [
-    { dx: 14, w: 40, c: C.mint },
-    { dx: 60, w: 70, c: C.cream },
-  ],
-  [
-    { dx: 14, w: 24, c: C.pink },
-    { dx: 44, w: 56, c: C.sky },
-    { dx: 106, w: 26, c: C.cream },
-  ],
-  [{ dx: 28, w: 92, c: C.cream }],
-  [
-    { dx: 28, w: 52, c: C.yellowSoft },
-    { dx: 86, w: 40, c: C.mint },
-  ],
-  [{ dx: 14, w: 30, c: C.cream }],
-  [{ dx: 0, w: 16, c: C.pink }],
+  [{ dx: 0, w: 40, c: T.mid }, { dx: 48, w: 60, c: T.cream }],
+  [{ dx: 16, w: 30, c: T.tint }, { dx: 54, w: 62, c: T.cream }],
+  [{ dx: 16, w: 88, c: T.cream }],
+  [{ dx: 32, w: 44, c: T.mid }, { dx: 84, w: 34, c: T.tint }],
+  [{ dx: 16, w: 56, c: T.cream }],
+  [{ dx: 0, w: 26, c: T.mid }],
 ]
 
-const CYL_W = 40
-const CYL_RY = 11
-const CYL_H = 22
+const center = (r: { x: number; y: number; w: number; h: number }) => ({ cx: r.x + r.w / 2, cy: r.y + r.h / 2 })
+const SNAP = { type: 'spring', stiffness: 260, damping: 22 } as const
+const EASE = [0.22, 1, 0.36, 1] as const
 
-const Disc = ({ cy, fill, led }: { cy: number; fill: string; led: string }) => (
-  <g>
-    <path
-      d={`M${400 - CYL_W} ${cy} v${CYL_H} a${CYL_W} ${CYL_RY} 0 0 0 ${CYL_W * 2} 0 v${-CYL_H}`}
-      fill={fill}
-      {...outline()}
-    />
-    <ellipse cx={400} cy={cy} rx={CYL_W} ry={CYL_RY} fill={fill} {...outline()} />
-    <circle cx={400 + 26} cy={cy + CYL_H - 1} r={2.4} fill={led} {...outline({ strokeWidth: 0.9 })} />
-    <rect x={400 - 30} y={cy + CYL_H - 3} width={22} height={4} rx={2} fill={C.ink} opacity={0.22} />
-  </g>
-)
-
-const PARTICLES = [
-  { x: -34, y: -42, r: 30, c: C.yellow },
-  { x: 8, y: -56, r: -20, c: C.pink },
-  { x: 40, y: -36, r: 60, c: C.mint },
-  { x: 58, y: -8, r: -40, c: C.cream },
-  { x: -52, y: -14, r: 25, c: C.lilac },
-  { x: 24, y: -70, r: 80, c: C.ink },
-]
-
-const FullStackArt = ({ ready, running, hovered, reduceMotion }: ArtProps) => {
-  const uid = cleanId(useId())
-  const checkerId = `fs-check-${uid}`
-  const stickerId = `fs-sticker-${uid}`
+const FullStackArt = ({ ready, hovered, reduceMotion }: ArtProps) => {
+  const [build, setBuild] = useState(0)
   const [pinned, setPinned] = useState(false)
-  const [peek, setPeek] = useState(false)
-  const [burst, setBurst] = useState(0)
+  const pinTimer = useRef<number | undefined>(undefined)
 
-  const assembled = reduceMotion || hovered || pinned || peek
-
-  // Ambient hint: briefly assemble the interface now and then.
-  useEffect(() => {
-    if (!ready || !running || reduceMotion) return
-    let t2: number | undefined
-    const play = () => {
-      setPeek(true)
-      t2 = window.setTimeout(() => setPeek(false), 1900)
-    }
-    const first = window.setTimeout(play, 1200)
-    const loop = window.setInterval(play, 9000)
-    return () => {
-      window.clearTimeout(first)
-      window.clearInterval(loop)
-      if (t2) window.clearTimeout(t2)
-      setPeek(false)
-    }
-  }, [ready, running, reduceMotion])
-
+  const assembled = reduceMotion || hovered || pinned
   const state = !ready ? 'hidden' : assembled ? 'assembled' : 'rest'
 
-  const onClick = (e: React.MouseEvent) => {
-    const touch = (e.nativeEvent as PointerEvent).pointerType !== 'mouse'
-    if (touch) {
-      const next = !pinned
-      setPinned(next)
-      if (next) setBurst((b) => b + 1)
-    } else {
-      setBurst((b) => b + 1)
-    }
+  const deploy = () => {
+    setBuild((b) => b + 1)
+    setPinned(true)
+    window.clearTimeout(pinTimer.current)
+    pinTimer.current = window.setTimeout(() => setPinned(false), 2800)
   }
+  useEffect(() => () => window.clearTimeout(pinTimer.current), [])
+
+  const w = center(WIN)
+  const c = center(CODE)
+  const bx = WIN.x + 18
+  const by = WIN.y + HEAD + 18
+  const blocks = [
+    { x: bx, y: by, w: 120, h: 78, rx: 12 },
+    { x: bx + 134, y: by + 4, w: 96, h: 10, rx: 5 },
+    { x: bx + 134, y: by + 24, w: 76, h: 10, rx: 5 },
+    { x: bx + 134, y: by + 44, w: 54, h: 10, rx: 5 },
+    { x: bx, y: by + 96, w: 232, h: 10, rx: 5 },
+    { x: bx, y: by + 114, w: 160, h: 10, rx: 5 },
+  ]
 
   return (
     <svg
-      viewBox="0 0 480 330"
+      viewBox="0 0 480 350"
       className="h-full w-full overflow-visible"
       role="img"
-      aria-label="Browser window, code editor and database snapping together into an app"
-      onClick={onClick}
+      aria-label="A browser window that builds itself from the code behind it, with a deploy button"
+      onClick={deploy}
+      style={{ cursor: 'pointer' }}
     >
-      <defs>
-        <CheckerPattern id={checkerId} s={5} a={C.pink} b="#FBC4E0" />
-        <CheckerPattern id={stickerId} s={7} a={C.ink} b={C.cream} />
-      </defs>
-
-      <motion.g initial={reduceMotion ? 'assembled' : 'hidden'} animate={state}>
-        {/* wiring between the panels */}
+      <motion.g initial={reduceMotion ? false : 'hidden'} animate={state}>
+        {/* code panel */}
         <motion.g
+          style={{ originX: 0.5, originY: 0.5 }}
           variants={{
-            hidden: { opacity: 0 },
-            rest: { opacity: 0.35, transition: { duration: 0.4 } },
-            assembled: { opacity: 1, transition: { duration: 0.4, delay: 0.25 } },
+            hidden: { opacity: 0, x: 30, y: 10, rotate: 4 },
+            rest: { opacity: 1, x: 22, y: -12, rotate: 4, transition: SETTLE },
+            assembled: { opacity: 1, x: 0, y: -LIFT, rotate: -2, transition: SNAP },
           }}
         >
-          <path
-            d="M286 100 C 322 100, 330 70, 360 70"
-            fill="none"
-            {...outline({ strokeDasharray: '3 5' })}
-          />
-          <path d="M400 112 V128" fill="none" {...outline({ strokeDasharray: '3 5' })} />
-          {assembled && !reduceMotion && (
-            <circle r={4.2} fill={C.orangeDeep} {...outline({ strokeWidth: 1.2 })}>
-              <animateMotion
-                dur="1.5s"
-                repeatCount="indefinite"
-                path="M286 100 C 322 100, 330 70, 360 70 L 400 112 L 400 128"
-                keyTimes="0;1"
-                calcMode="linear"
-              />
-            </circle>
-          )}
-        </motion.g>
-
-        {/* DATABASE — three discs that stack */}
-        <g>
-          <motion.g
-            variants={{
-              hidden: { opacity: 0, y: -30 },
-              rest: { opacity: 1, y: 14, transition: { ...SPRING_LOOSE, delay: 0.3 } },
-              assembled: { opacity: 1, y: 0, transition: { ...SPRING_SNAP, delay: 0.05 } },
-            }}
-          >
-            <Disc cy={80} fill={C.purple} led={C.mint} />
-          </motion.g>
-          <motion.g
-            variants={{
-              hidden: { opacity: 0, y: -30 },
-              rest: { opacity: 1, y: 2, transition: { ...SPRING_LOOSE, delay: 0.24 } },
-              assembled: { opacity: 1, y: 0, transition: { ...SPRING_SNAP, delay: 0.1 } },
-            }}
-          >
-            <Disc cy={58} fill={C.lilac} led={C.yellow} />
-          </motion.g>
-          <motion.g
-            variants={{
-              hidden: { opacity: 0, y: -30 },
-              rest: { opacity: 1, y: -12, transition: { ...SPRING_LOOSE, delay: 0.18 } },
-              assembled: { opacity: 1, y: 0, transition: { ...SPRING_SNAP, delay: 0.15 } },
-            }}
-          >
-            <Disc cy={36} fill={C.cream} led={C.pinkDeep} />
-          </motion.g>
-        </g>
-
-        {/* BROWSER WINDOW */}
-        <Part rest={{ x: -3, y: 12, rotate: -4 }} from={{ x: -30, y: 50, rotate: -10 }} delay={0}>
-          <rect x={24} y={38} width={262} height={196} rx={12} fill={C.cream} {...outline()} />
-          <path
-            d="M24 64 V50 a12 12 0 0 1 12 -12 H274 a12 12 0 0 1 12 12 V64 Z"
-            fill="#F3E3CC"
-            {...outline()}
-          />
-          <circle cx={40} cy={51} r={3.6} fill={C.orangeDeep} {...outline({ strokeWidth: 1 })} />
-          <circle cx={53} cy={51} r={3.6} fill={C.yellow} {...outline({ strokeWidth: 1 })} />
-          <circle cx={66} cy={51} r={3.6} fill={C.mint} {...outline({ strokeWidth: 1 })} />
-          <rect x={96} y={44} width={128} height={14} rx={7} fill={C.paper} {...outline({ strokeWidth: 1 })} />
-          <rect x={104} y={49} width={44} height={4} rx={2} fill={C.ink} opacity={0.35} />
-
-          {/* sidebar */}
-          <rect x={36} y={76} width={54} height={146} rx={8} fill="#F6E8D4" {...outline({ strokeWidth: 1 })} />
-          {[0, 1, 2, 3].map((i) => (
-            <g key={i}>
-              <circle cx={48} cy={92 + i * 22} r={4} fill={i === 0 ? C.orangeDeep : C.ink} opacity={i === 0 ? 1 : 0.3} />
-              <rect x={57} y={90 + i * 22} width={22} height={4} rx={2} fill={C.ink} opacity={0.4} />
-            </g>
-          ))}
-
-          {/* hero banner */}
-          <rect x={102} y={76} width={172} height={72} rx={10} fill={`url(#${checkerId})`} {...outline()} />
-          <rect x={114} y={90} width={80} height={10} rx={5} fill={C.ink} />
-          <rect x={114} y={106} width={54} height={6} rx={3} fill={C.ink} opacity={0.5} />
-          <circle cx={240} cy={112} r={21} fill={C.yellow} {...outline()} />
-          <circle cx={240} cy={112} r={21} fill="none" stroke={C.ink} strokeWidth={0.8} strokeDasharray="1.5 3.5" transform="scale(1.0)" />
-
-          {/* component cards */}
-          <rect x={102} y={158} width={82} height={64} rx={8} fill={C.paper} {...outline()} />
-          <rect x={112} y={168} width={40} height={6} rx={3} fill={C.ink} opacity={0.55} />
-          <rect x={112} y={179} width={58} height={4} rx={2} fill={C.ink} opacity={0.25} />
-          <motion.rect
-            x={112}
-            y={198}
-            width={42}
-            height={15}
-            rx={7.5}
-            {...outline({ strokeWidth: 1.2 })}
-            variants={{
-              hidden: { fill: C.ink },
-              rest: { fill: C.ink },
-              assembled: { fill: C.orangeDeep, transition: { delay: 0.5, duration: 0.3 } },
-            }}
-          />
-          <rect x={192} y={158} width={82} height={64} rx={8} fill={C.paper} {...outline()} />
-          <rect x={202} y={168} width={34} height={6} rx={3} fill={C.ink} opacity={0.55} />
-          <motion.rect
-            x={202}
-            y={196}
-            width={36}
-            height={18}
-            rx={9}
-            {...outline({ strokeWidth: 1.2 })}
-            variants={{
-              hidden: { fill: '#E6D8C4' },
-              rest: { fill: '#E6D8C4' },
-              assembled: { fill: C.mint, transition: { delay: 0.45, duration: 0.3 } },
-            }}
-          />
-          <motion.circle
-            cx={211}
-            cy={205}
-            r={6}
-            fill={C.paper}
-            {...outline({ strokeWidth: 1.2 })}
-            variants={{
-              hidden: { x: 0 },
-              rest: { x: 0 },
-              assembled: { x: 18, transition: { ...SPRING_SNAP, delay: 0.45 } },
-            }}
-          />
-        </Part>
-
-        {/* CODE EDITOR */}
-        <Part rest={{ x: 12, y: 14, rotate: 3 }} from={{ x: 40, y: 60, rotate: 8 }} delay={0.08}>
-          <rect x={190} y={128} width={250} height={170} rx={12} fill={C.plum} {...outline()} />
-          <circle cx={206} cy={142} r={3.2} fill={C.orangeDeep} />
-          <circle cx={218} cy={142} r={3.2} fill={C.yellow} />
-          <circle cx={230} cy={142} r={3.2} fill={C.mint} />
-          <rect x={252} y={134} width={62} height={16} rx={5} fill="#403449" />
-          <text
-            x={283}
-            y={145.4}
-            textAnchor="middle"
-            fontSize={9}
-            fill={C.cream}
-            style={{ fontFamily: "'PolySans', system-ui, sans-serif" }}
-          >
-            api.ts
-          </text>
-          <line x1={190} y1={158} x2={440} y2={158} stroke={C.ink} strokeWidth={SW} />
-          {CODE_LINES.map((line, i) => (
-            <g key={i}>
-              <rect x={202} y={170 + i * 17} width={7} height={5} rx={2} fill="#6A5C78" />
-              {line.map((tok, j) => (
+          <g transform={`rotate(${CODE.tilt} ${c.cx} ${c.cy})`}>
+            <rect x={CODE.x} y={CODE.y} width={CODE.w} height={CODE.h} rx={18} fill={T.dark} />
+            {CODE_LINES.map((ln, i) =>
+              ln.map((tok, j) => (
                 <motion.rect
-                  key={j}
-                  x={224 + tok.dx}
-                  y={169 + i * 17}
+                  key={`${build}-${i}-${j}`}
+                  x={CODE.x + 100 + tok.dx}
+                  y={CODE.y + 26 + i * 22}
                   width={tok.w}
-                  height={7}
-                  rx={3.5}
+                  height={9}
+                  rx={4.5}
                   fill={tok.c}
-                  style={{ originX: 0, originY: 0.5 }}
+                  initial={reduceMotion ? false : 'hidden'}
+                  animate={state}
                   variants={{
-                    hidden: { scaleX: 0, opacity: 1 },
-                    rest: {
-                      scaleX: 0.6,
-                      opacity: 0.8,
-                      transition: { duration: 0.5, delay: 0.3 + i * 0.04 },
-                    },
-                    assembled: {
-                      scaleX: 1,
-                      opacity: 1,
-                      transition: { type: 'spring', stiffness: 200, damping: 22, delay: 0.2 + i * 0.07 + j * 0.04 },
-                    },
+                    hidden: { opacity: 0.9 },
+                    rest: { opacity: 0.9 },
+                    // the code "runs": lines flash in order as the page builds
+                    assembled: reduceMotion
+                      ? { opacity: 0.9 }
+                      : { opacity: [0.9, 0.3, 0.9], transition: { duration: 0.4, delay: i * 0.06 } },
                   }}
                 />
-              ))}
-            </g>
-          ))}
-          <motion.rect
-            x={242}
-            y={286}
-            width={5}
-            height={8}
-            rx={1}
-            fill={C.cream}
-            animate={running && !reduceMotion ? { opacity: [1, 1, 0, 0] } : { opacity: 1 }}
-            transition={{ duration: 1.1, repeat: Infinity, ease: 'linear', times: [0, 0.5, 0.5, 1] }}
-          />
-        </Part>
-
-        {/* pixel sticker — fills the corner until the toast arrives */}
-        <motion.g
-          variants={{
-            hidden: { opacity: 0, scale: 0.6 },
-            rest: { opacity: 1, scale: 1, transition: { ...SPRING_LOOSE, delay: 0.5 } },
-            assembled: { opacity: 0, scale: 0.8, transition: { duration: 0.2 } },
-          }}
-        >
-          <rect x={26} y={262} width={46} height={46} rx={9} fill={`url(#${stickerId})`} {...outline()} />
-          <circle cx={92} cy={284} r={9} fill={C.yellow} {...outline()} />
-          <path d="M120 270 v28 M106 284 h28" fill="none" {...outline({ strokeWidth: 2.4 })} />
+              )),
+            )}
+          </g>
         </motion.g>
 
-        {/* TOAST */}
+        {/* browser */}
         <motion.g
+          style={{ originX: 0.5, originY: 0.5 }}
           variants={{
-            hidden: { opacity: 0, y: 30 },
-            rest: { opacity: 0, y: 26, transition: { duration: 0.25 } },
-            assembled: { opacity: 1, y: 0, transition: { ...SPRING_SNAP, delay: 0.55 } },
+            hidden: { opacity: 0, x: -20, y: 40, rotate: -4 },
+            rest: { opacity: 1, x: -14, y: 12, rotate: -4, transition: SETTLE },
+            assembled: { opacity: 1, x: 0, y: -LIFT, rotate: 2, transition: { ...SNAP, delay: 0.04 } },
           }}
         >
-          <rect x={16} y={252} width={172} height={50} rx={13} fill={C.paper} {...outline()} />
-          <circle cx={42} cy={277} r={12} fill={C.mint} {...outline()} />
-          <path d="M36 277 l4.4 4.6 L49 272" fill="none" {...outline({ strokeWidth: 2 })} />
-          <rect x={62} y={267} width={84} height={7} rx={3.5} fill={C.ink} />
-          <rect x={62} y={281} width={58} height={5} rx={2.5} fill={C.ink} opacity={0.35} />
+          <g transform={`rotate(${WIN.tilt} ${w.cx} ${w.cy})`}>
+            <rect x={WIN.x} y={WIN.y} width={WIN.w} height={WIN.h} rx={18} fill={T.cream} />
+            <path
+              d={`M${WIN.x} ${WIN.y + HEAD} V${WIN.y + 18} a18 18 0 0 1 18 -18 H${WIN.x + WIN.w - 18} a18 18 0 0 1 18 18 V${WIN.y + HEAD} Z`}
+              fill={T.deep}
+            />
+            {[0, 1, 2].map((k) => (
+              <circle key={k} cx={WIN.x + 22 + k * 15} cy={WIN.y + HEAD / 2} r={4.5} fill={T.cream} opacity={0.85} />
+            ))}
+            <rect x={WIN.x + 82} y={WIN.y + 12} width={150} height={16} rx={8} fill={T.cream} opacity={0.85} />
+
+            {blocks.map((b, i) => (
+              <motion.rect
+                key={`${build}-${i}`}
+                x={b.x}
+                y={b.y}
+                width={b.w}
+                height={b.h}
+                rx={b.rx}
+                fill={T.tint}
+                style={{ originX: 0, originY: 0.5 }}
+                // own state: remounted on each deploy, so it can't rely on the parent's variant change
+                initial={reduceMotion ? false : 'hidden'}
+                animate={state}
+                variants={{
+                  hidden: { scaleX: 0.45, opacity: 0.5 },
+                  rest: { scaleX: 0.45, opacity: 0.5, transition: { duration: 0.35, ease: EASE } },
+                  assembled: { scaleX: 1, opacity: 1, transition: { duration: 0.45, ease: EASE, delay: reduceMotion ? 0 : 0.18 + i * 0.07 } },
+                }}
+              />
+            ))}
+            <motion.circle
+              key={`sun-${build}`}
+              cx={bx + 92}
+              cy={by + 24}
+              r={11}
+              fill={T.mid}
+              style={{ originX: 0.5, originY: 0.5 }}
+              initial={reduceMotion ? false : 'hidden'}
+              animate={state}
+              variants={{
+                hidden: { scale: 0 },
+                rest: { scale: 0, transition: { duration: 0.2 } },
+                assembled: { scale: 1, transition: { ...SNAP, delay: reduceMotion ? 0 : 0.35 } },
+              }}
+            />
+
+            {/* shipped */}
+            <AnimatePresence>
+              {assembled && ready && (
+                <motion.g
+                  key={`ok-${build}`}
+                  initial={reduceMotion ? { opacity: 0 } : { scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 420, damping: 18, delay: reduceMotion ? 0 : 0.7 } }}
+                  exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.15 } }}
+                  style={{ originX: 0.5, originY: 0.5 }}
+                >
+                  <circle cx={WIN.x + WIN.w - 8} cy={WIN.y + 8} r={19} fill={MINT} />
+                  <path
+                    d={`M${WIN.x + WIN.w - 17} ${WIN.y + 8} l6 6 l11 -12`}
+                    fill="none"
+                    stroke={T.dark}
+                    strokeWidth={3.4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </motion.g>
+              )}
+            </AnimatePresence>
+          </g>
         </motion.g>
 
-        {/* DEPLOY BUTTON */}
-        <Part rest={{ x: 14, y: 8, rotate: 5 }} from={{ x: 30, y: 40, rotate: 14 }} delay={0.18}>
-          <g>
-            <rect x={338} y={290} width={94} height={30} rx={15} fill={C.ink} />
-            <rect x={338} y={290} width={94} height={30} rx={15} fill="none" {...outline()} />
-            <text
-              x={366}
-              y={309.5}
-              textAnchor="middle"
-              fontSize={12}
-              fill={C.cream}
-              style={{ fontFamily: "'PolySans', system-ui, sans-serif", fontWeight: 500 }}
-            >
+        {/* deploy pill */}
+        <motion.g
+          style={{ originX: 0.5, originY: 0.5 }}
+          variants={{
+            hidden: { opacity: 0, y: 20 },
+            rest: { opacity: 1, y: 0, rotate: 0, transition: SETTLE },
+            assembled: { opacity: 1, y: -LIFT - 2, rotate: -3, transition: SNAP },
+          }}
+          whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+        >
+          <g transform="rotate(-5 372 292)">
+            <rect x={312} y={270} width={120} height={44} rx={22} fill={T.dark} />
+            <text x={360} y={298} textAnchor="middle" fontSize={16} fill={T.cream} style={{ ...FONT, fontWeight: 500 }}>
               deploy
             </text>
-            <path d="M400 311 l7 -7 m-5 0 h5 v5" fill="none" stroke={C.cream} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+            <text x={406} y={298} textAnchor="middle" fontSize={16} fill={T.mid} style={FONT}>
+              ↗
+            </text>
           </g>
-        </Part>
-
-        {/* ILLUSTRATED CURSOR — glides to the button */}
-        <motion.g
-          variants={{
-            hidden: { opacity: 0, x: 262, y: 214 },
-            rest: { opacity: 1, x: 262, y: 214, transition: { ...SPRING_LOOSE, delay: 0.4 } },
-            assembled: {
-              opacity: 1,
-              x: 396,
-              y: 302,
-              transition: { type: 'spring', stiffness: 70, damping: 14, delay: 0.5 },
-            },
-          }}
-        >
-          <path
-            d="M0 0 L0 17 L4.6 13 L7.4 19.6 L10 18.4 L7.2 12 L13 12 Z"
-            fill={C.cream}
-            {...outline({ strokeWidth: 1.5 })}
-          />
         </motion.g>
       </motion.g>
-
-      {/* click feedback — little confetti from the button */}
-      {burst > 0 && !reduceMotion && (
-        <g key={burst} style={{ pointerEvents: 'none' }}>
-          {PARTICLES.map((p, i) => (
-            <motion.rect
-              key={i}
-              x={381}
-              y={298}
-              width={7}
-              height={7}
-              fill={p.c}
-              {...outline({ strokeWidth: 1 })}
-              initial={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 0.4 }}
-              animate={{ opacity: 0, x: p.x, y: p.y, rotate: p.r, scale: 1 }}
-              transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-            />
-          ))}
-        </g>
-      )}
     </svg>
   )
 }

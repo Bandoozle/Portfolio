@@ -10,8 +10,9 @@ import type { PortfolioProject } from './portfolioProjects'
 export const HINTS = {
   photos: 'Go ahead, give it a spin.',
   bentoFullstack: 'Try pressing deploy.',
-  bentoEngineering: 'Click to give the orbit a nudge.',
-  bentoDesign: 'Click a shape to rearrange it.',} as const
+  bentoEngineering: 'Move around to bend the curve.',
+  bentoDesign: 'Point at a layer to select it.',
+} as const
 
 /** Only a few projects get a note: the ones where the preview undersells the story. */
 const PROJECT_HINTS: Record<number, string> = {

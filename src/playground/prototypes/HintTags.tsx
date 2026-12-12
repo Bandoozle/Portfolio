@@ -9,8 +9,8 @@ import { FONT_DISPLAY } from '../../theme/fonts'
 const SAMPLES: { tone: HintTone; text: string; where: string }[] = [
   { tone: 'peach', text: 'Go ahead, give it a spin.', where: 'Hero photo wheel' },
   { tone: 'mint', text: 'Try pressing deploy.', where: 'What I Do · Full stack' },
-  { tone: 'lilac', text: 'Click a shape to rearrange it.', where: 'What I Do · Design' },
-  { tone: 'sky', text: 'Click to give the orbit a nudge.', where: 'What I Do · Engineering' },
+  { tone: 'lilac', text: 'Point at a layer to select it.', where: 'What I Do · Design' },
+  { tone: 'sky', text: 'Move around to bend the curve.', where: 'What I Do · Engineering' },
   { tone: 'butter', text: 'There is more to this one.', where: 'Projects · a highlighted card' },
 ]
 

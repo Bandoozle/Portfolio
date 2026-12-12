@@ -1,151 +1,70 @@
 /**
- * UI / UX illustration (pink card).
- * A design canvas where an illustrated cursor selects components, handles
- * follow, and shapes swap places and morph on click.
+ * UI / UX illustration (pink card): one interface card with a selection frame and cursor.
+ * At rest the cursor steps through the layers on its own. On hover the cursor
+ * follows yours and the frame jumps to whichever layer you point at; clicking
+ * (or tapping) selects the next one. Reduced motion: no ambient stepping, the
+ * frame moves without travel.
  */
-
 import { motion, useMotionValue, useSpring } from 'framer-motion'
 import { useEffect, useId, useRef, useState } from 'react'
-import {
-  C,
-  CheckerPattern,
-  DotPattern,
-  SPRING_SNAP,
-  SPRING_SOFT,
-  SW,
-  cleanId,
-  outline,
-  toSvgPoint,
-  type ArtProps,
-} from './shared'
+import { LIFT, SETTLE, TONES, cleanId, toLocal, type ArtProps } from './shared'
 
-const SLOTS = [
-  { x: 82, y: 80 },
-  { x: 214, y: 76 },
-  { x: 150, y: 168 },
+const T = TONES.design
+const CX = 150
+const CY = 116
+const TILT = -5
+const CARD = { x: 62, y: 28, w: 176, h: 176 }
+
+const LAYERS = [
+  { x: CARD.x + 16, y: CARD.y + 16, w: 120, h: 30 },
+  { x: CARD.x + 16, y: CARD.y + 58, w: 144, h: 64 },
+  { x: CARD.x + 16, y: CARD.y + 136, w: 70, h: 24 },
 ] as const
+const PAD = 5
+const SNAP = { type: 'spring', stiffness: 320, damping: 28 } as const
+const CURSOR_SPRING = { stiffness: 260, damping: 26, mass: 0.6 }
 
-type ShapeDef = { w: number; h: number; rx: [number, number]; rot: number }
-
-/** Resting vs morphed corner radius for each shape. */
-const SHAPES: ShapeDef[] = [
-  { w: 100, h: 66, rx: [10, 33], rot: -3 },
-  { w: 60, h: 60, rx: [30, 10], rot: 4 },
-  { w: 112, h: 36, rx: [18, 6], rot: -2 },
-]
-
-const HANDLE = 8
-const PAD = 6
+const restCursor = (i: number) => ({ x: LAYERS[i].x + LAYERS[i].w + PAD - 6, y: LAYERS[i].y + LAYERS[i].h + PAD - 8 })
 
 const DesignArt = ({ ready, running, hovered, reduceMotion }: ArtProps) => {
-  const uid = cleanId(useId())
+  const clipId = `ds-img-${cleanId(useId())}`
   const svgRef = useRef<SVGSVGElement>(null)
-  const [slotOf, setSlotOf] = useState<number[]>([0, 1, 2])
-  const [morph, setMorph] = useState<boolean[]>([false, false, false])
-  const [sel, setSel] = useState(0)
-  const [pointerIn, setPointerIn] = useState(false)
-  const [clickKey, setClickKey] = useState(0)
+  const [sel, setSel] = useState(2)
+  const L = LAYERS[sel]
+  const f = { x: L.x - PAD, y: L.y - PAD, w: L.w + PAD * 2, h: L.h + PAD * 2 }
+  const t = reduceMotion ? { duration: 0 } : SNAP
 
-  const cx = useMotionValue(120)
-  const cy = useMotionValue(110)
-  const sx = useSpring(cx, { stiffness: 140, damping: 18, mass: 0.7 })
-  const sy = useSpring(cy, { stiffness: 140, damping: 18, mass: 0.7 })
+  const cx = useMotionValue(restCursor(2).x)
+  const cy = useMotionValue(restCursor(2).y)
+  const sx = useSpring(cx, CURSOR_SPRING)
+  const sy = useSpring(cy, CURSOR_SPRING)
 
-  const center = (i: number) => SLOTS[slotOf[i]]
-
-  const selCenter = center(sel)
-  const selShape = SHAPES[sel]
-
-  /** Which shape (if any) is under the point. */
-  const hit = (p: { x: number; y: number }) => {
-    for (let i = 0; i < SHAPES.length; i++) {
-      const c = center(i)
-      const s = SHAPES[i]
-      if (Math.abs(p.x - c.x) <= s.w / 2 + 6 && Math.abs(p.y - c.y) <= s.h / 2 + 6) return i
-    }
-    return -1
-  }
-
-  const aimAt = (i: number) => {
-    const c = center(i)
-    const s = SHAPES[i]
-    cx.set(c.x + s.w * 0.18)
-    cy.set(c.y + s.h * 0.2)
-  }
-
-  const swapNext = (i: number) => {
-    setSlotOf((prev) => {
-      const next = [...prev]
-      const j = (i + 1) % next.length
-      ;[next[i], next[j]] = [next[j], next[i]]
-      return next
-    })
-    setMorph((prev) => prev.map((m, k) => (k === i ? !m : m)))
-  }
-
-  // Ambient: the cursor tours the canvas on its own until the pointer arrives.
-  const tourStep = useRef(0)
+  // at rest the cursor parks on the selected layer's corner
   useEffect(() => {
-    if (!ready || !running || reduceMotion || pointerIn || hovered) return
-    const tick = () => {
-      const step = tourStep.current++
-      const target = step % 3
-      setSel(target)
-      aimAt(target)
-      // every full lap, rearrange a pair so the canvas feels alive
-      if (step % 3 === 2) {
-        window.setTimeout(() => {
-          setClickKey((k) => k + 1)
-          swapNext(target)
-        }, 650)
-      }
-    }
-    const first = window.setTimeout(tick, 600)
-    const id = window.setInterval(tick, 2300)
-    return () => {
-      window.clearTimeout(first)
-      window.clearInterval(id)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, running, reduceMotion, pointerIn, hovered, slotOf])
-
-  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!svgRef.current || e.pointerType !== 'mouse') return
-    const p = toSvgPoint(svgRef.current, e)
-    if (!p) return
-    setPointerIn(true)
-    cx.set(Math.max(8, Math.min(292, p.x)))
-    cy.set(Math.max(8, Math.min(222, p.y)))
-    const h = hit(p)
-    if (h >= 0) setSel(h)
-  }
-
-  const onClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!svgRef.current) return
-    const p = toSvgPoint(svgRef.current, e)
-    if (!p) return
-    const h = hit(p)
-    const target = h >= 0 ? h : sel
-    setSel(target)
+    if (hovered) return
+    const p = restCursor(sel)
     cx.set(p.x)
     cy.set(p.y)
-    setClickKey((k) => k + 1)
-    swapNext(target)
+  }, [sel, hovered, cx, cy])
+
+  // ambient: step through the layers while nobody is pointing
+  useEffect(() => {
+    if (!ready || !running || hovered || reduceMotion) return
+    const id = window.setInterval(() => setSel((s) => (s + 1) % LAYERS.length), 2200)
+    return () => window.clearInterval(id)
+  }, [ready, running, hovered, reduceMotion])
+
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType !== 'mouse' || !svgRef.current) return
+    const p = toLocal(svgRef.current, e, CX, CY, TILT)
+    if (!p) return
+    cx.set(Math.max(CARD.x + 4, Math.min(CARD.x + CARD.w - 10, p.x)))
+    cy.set(Math.max(CARD.y + 4, Math.min(CARD.y + CARD.h - 10, p.y)))
+    const hit = LAYERS.findIndex((l) => p.x >= l.x - 8 && p.x <= l.x + l.w + 8 && p.y >= l.y - 8 && p.y <= l.y + l.h + 8)
+    if (hit >= 0 && hit !== sel) setSel(hit)
   }
 
-  const flat = reduceMotion
-  const dropIn = (i: number) => ({
-    initial: flat ? false : { opacity: 0, y: -26, scale: 0.9 },
-    animate: ready
-      ? { opacity: 1, y: 0, scale: 1 }
-      : { opacity: 0, y: -26, scale: 0.9 },
-    transition: { ...SPRING_SOFT, delay: 0.1 + i * 0.1 },
-  })
-
-  const rulerId = `ds-ruler-${uid}`
-  const dotId = `ds-dots-${uid}`
-  const checkId = `ds-check-${uid}`
-  const checkSmId = `ds-check-sm-${uid}`
+  const layerLift = (i: number) => ({ y: sel === i && hovered ? -2 : 0 })
 
   return (
     <svg
@@ -153,187 +72,90 @@ const DesignArt = ({ ready, running, hovered, reduceMotion }: ArtProps) => {
       viewBox="0 0 300 230"
       className="h-full w-full overflow-visible"
       role="img"
-      aria-label="Design canvas with a cursor selecting and rearranging components"
-      onPointerMove={onPointerMove}
-      onPointerLeave={() => setPointerIn(false)}
-      onClick={onClick}
+      aria-label="An interface card with one layer selected"
+      onPointerMove={onMove}
+      onClick={() => setSel((s) => (s + 1) % LAYERS.length)}
+      style={{ cursor: 'pointer' }}
     >
-      <defs>
-        <DotPattern id={dotId} gap={12} r={1} fill="rgba(32,29,29,0.28)" />
-        <CheckerPattern id={checkId} s={7} a={C.yellow} b={C.yellowSoft} />
-        <CheckerPattern id={checkSmId} s={4} a={C.ink} b={C.paper} />
-        <pattern id={rulerId} width={12} height={10} patternUnits="userSpaceOnUse">
-          <line x1={0.5} y1={10} x2={0.5} y2={4} stroke={C.ink} strokeWidth={0.8} />
-          <line x1={6.5} y1={10} x2={6.5} y2={7} stroke={C.ink} strokeWidth={0.8} />
-        </pattern>
-      </defs>
-
-      {/* canvas */}
       <motion.g
-        initial={flat ? false : { opacity: 0, scale: 0.94 }}
-        animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }}
-        transition={{ ...SPRING_SOFT, delay: 0 }}
-      >
-        <rect x={6} y={8} width={288} height={214} rx={14} fill={C.paper} {...outline()} />
-        <rect x={7} y={9} width={286} height={212} rx={13} fill={`url(#${dotId})`} />
-        <rect x={20} y={10} width={260} height={10} fill={`url(#${rulerId})`} opacity={0.6} />
-        {/* pixel checker sticker bottom-right */}
-        <rect x={262} y={192} width={22} height={22} rx={5} fill={`url(#${checkSmId})`} {...outline()} />
-      </motion.g>
-
-      {/* shapes */}
-      {SHAPES.map((s, i) => {
-        const c = SLOTS[slotOf[i]]
-        const drop = dropIn(i)
-        return (
-          <motion.g key={i} {...drop}>
-            <motion.g
-              animate={{ x: c.x, y: c.y, rotate: s.rot }}
-              initial={false}
-              transition={SPRING_SOFT}
-            >
-              {i === 0 && (
-                <g>
-                  <motion.rect
-                    x={-s.w / 2}
-                    y={-s.h / 2}
-                    width={s.w}
-                    height={s.h}
-                    fill={C.blue}
-                    {...outline()}
-                    initial={{ rx: s.rx[0] }}
-                    animate={{ rx: s.rx[morph[0] ? 1 : 0] }}
-                    transition={SPRING_SNAP}
-                  />
-                  <circle cx={-28} cy={-10} r={9} fill={C.cream} {...outline({ strokeWidth: 1.2 })} />
-                  <rect x={-12} y={-17} width={46} height={6} rx={3} fill={C.cream} />
-                  <rect x={-12} y={-6} width={30} height={5} rx={2.5} fill={C.cream} opacity={0.6} />
-                  <rect x={-34} y={11} width={68} height={8} rx={4} fill={C.cream} opacity={0.4} />
-                </g>
-              )}
-              {i === 1 && (
-                <motion.rect
-                  x={-s.w / 2}
-                  y={-s.h / 2}
-                  width={s.w}
-                  height={s.h}
-                  fill={`url(#${checkId})`}
-                  {...outline()}
-                  initial={{ rx: s.rx[0] }}
-                  animate={{ rx: s.rx[morph[1] ? 1 : 0] }}
-                  transition={SPRING_SNAP}
-                />
-              )}
-              {i === 2 && (
-                <g>
-                  <motion.rect
-                    x={-s.w / 2}
-                    y={-s.h / 2}
-                    width={s.w}
-                    height={s.h}
-                    fill={C.mint}
-                    {...outline()}
-                    initial={{ rx: s.rx[0] }}
-                    animate={{ rx: s.rx[morph[2] ? 1 : 0] }}
-                    transition={SPRING_SNAP}
-                  />
-                  <rect x={-30} y={-3} width={60} height={6} rx={3} fill={C.ink} />
-                </g>
-              )}
-            </motion.g>
-          </motion.g>
-        )
-      })}
-
-      {/* selection box + handles */}
-      <motion.g
-        initial={{ x: selCenter.x, y: selCenter.y, opacity: 0 }}
-        animate={{ x: selCenter.x, y: selCenter.y, opacity: ready ? 1 : 0 }}
-        transition={{ ...SPRING_SOFT, opacity: { duration: 0.4, delay: 0.6 } }}
+        initial={reduceMotion ? false : { opacity: 0, y: 26 }}
+        animate={!ready ? { opacity: 0, y: 26 } : { opacity: 1, y: hovered ? -LIFT : 0 }}
+        transition={SETTLE}
       >
         <motion.rect
+          x={CARD.x + 10}
+          y={CARD.y + 2}
+          width={CARD.w}
+          height={CARD.h}
+          rx={20}
+          fill={T.deep}
+          style={{ originX: 0.5, originY: 0.5 }}
           initial={false}
-          animate={{
-            x: -selShape.w / 2 - PAD,
-            y: -selShape.h / 2 - PAD,
-            width: selShape.w + PAD * 2,
-            height: selShape.h + PAD * 2,
-          }}
-          transition={SPRING_SOFT}
-          fill="none"
-          stroke={C.purpleDeep}
-          strokeWidth={1.4}
-          strokeDasharray="4 3"
+          animate={{ rotate: hovered ? 9 : 6 }}
+          transition={SETTLE}
         />
-        {[
-          [-1, -1],
-          [1, -1],
-          [-1, 1],
-          [1, 1],
-        ].map(([dx, dy], k) => (
-          <motion.rect
-            key={k}
-            initial={false}
-            animate={{
-              x: dx * (selShape.w / 2 + PAD) - HANDLE / 2,
-              y: dy * (selShape.h / 2 + PAD) - HANDLE / 2,
-            }}
-            transition={{ ...SPRING_SOFT, delay: k * 0.025 }}
-            width={HANDLE}
-            height={HANDLE}
-            rx={2}
-            fill={C.paper}
-            stroke={C.purpleDeep}
-            strokeWidth={1.4}
-          />
-        ))}
-        <motion.g
-          initial={false}
-          animate={{ y: selShape.h / 2 + PAD + 14 }}
-          transition={SPRING_SOFT}
-        >
-          <rect x={-27} y={-8} width={54} height={16} rx={8} fill={C.purpleDeep} />
-          <text
-            x={0}
-            y={3.3}
-            textAnchor="middle"
-            fontSize={8.6}
-            fill="#fff"
-            style={{ fontFamily: "'PolySans', system-ui, sans-serif" }}
-          >
-            {selShape.w} × {selShape.h}
-          </text>
-        </motion.g>
-      </motion.g>
 
-      {/* cursor */}
-      <motion.g style={{ x: sx, y: sy }} initial={{ opacity: 0 }} animate={{ opacity: ready ? 1 : 0 }}>
-        <motion.g
-          key={clickKey}
-          animate={{ scale: [1, 0.78, 1] }}
-          transition={{ duration: 0.32, ease: 'easeOut' }}
-        >
-          <path
-            d="M0 0 L0 17 L4.6 13 L7.4 19.6 L10 18.4 L7.2 12 L13 12 Z"
-            fill={C.ink}
-            stroke={C.paper}
-            strokeWidth={1.3}
-            strokeLinejoin="round"
-          />
+        <motion.g style={{ originX: 0.5, originY: 0.5 }} initial={false} animate={{ rotate: hovered ? -2 : 0 }} transition={SETTLE}>
+          <g transform={`rotate(${TILT} ${CX} ${CY})`}>
+            <rect x={CARD.x} y={CARD.y} width={CARD.w} height={CARD.h} rx={20} fill={T.cream} />
+
+            {/* profile row */}
+            <motion.g initial={false} animate={layerLift(0)} transition={t}>
+              <circle cx={LAYERS[0].x + 15} cy={LAYERS[0].y + 15} r={15} fill={T.mid} />
+              <rect x={LAYERS[0].x + 40} y={LAYERS[0].y + 6} width={72} height={8} rx={4} fill={T.tint} />
+              <rect x={LAYERS[0].x + 40} y={LAYERS[0].y + 19} width={46} height={6} rx={3} fill={T.tint} />
+            </motion.g>
+
+            {/* image */}
+            <motion.g initial={false} animate={layerLift(1)} transition={t}>
+              <clipPath id={clipId}>
+                <rect x={LAYERS[1].x} y={LAYERS[1].y} width={LAYERS[1].w} height={LAYERS[1].h} rx={12} />
+              </clipPath>
+              <rect x={LAYERS[1].x} y={LAYERS[1].y} width={LAYERS[1].w} height={LAYERS[1].h} rx={12} fill={T.tint} />
+              <circle cx={LAYERS[1].x + 112} cy={LAYERS[1].y + 20} r={9} fill={T.cream} />
+              <path
+                clipPath={`url(#${clipId})`}
+                d={`M${LAYERS[1].x} ${LAYERS[1].y + 64} V${LAYERS[1].y + 50} l40 -26 l30 18 l24 -14 l50 28 V${LAYERS[1].y + 64} Z`}
+                fill={T.mid}
+              />
+            </motion.g>
+
+            {/* button + caption */}
+            <motion.g initial={false} animate={layerLift(2)} transition={t}>
+              <rect x={LAYERS[2].x} y={LAYERS[2].y} width={LAYERS[2].w} height={LAYERS[2].h} rx={12} fill={T.deep} />
+              <rect x={LAYERS[2].x + 18} y={LAYERS[2].y + 10} width={34} height={4} rx={2} fill={T.cream} />
+            </motion.g>
+            <rect x={CARD.x + 98} y={CARD.y + 145} width={56} height={6} rx={3} fill={T.tint} />
+
+            {/* selection frame */}
+            <motion.rect
+              initial={false}
+              animate={{ x: f.x, y: f.y, width: f.w, height: f.h }}
+              transition={t}
+              rx={6}
+              fill="none"
+              stroke={T.dark}
+              strokeWidth={2}
+            />
+            {[0, 1, 2, 3].map((k) => (
+              <motion.rect
+                key={k}
+                initial={false}
+                animate={{ x: (k % 2 ? f.x + f.w : f.x) - 4, y: (k > 1 ? f.y + f.h : f.y) - 4 }}
+                transition={t}
+                width={8}
+                height={8}
+                rx={2}
+                fill={T.dark}
+              />
+            ))}
+
+            {/* cursor */}
+            <motion.g style={{ x: reduceMotion ? cx : sx, y: reduceMotion ? cy : sy }}>
+              <path d="M0 0 L0 19 L5 14.5 L8.5 22 L12 20.5 L8.6 13.2 L15 13 Z" fill={T.dark} />
+            </motion.g>
+          </g>
         </motion.g>
-        <g transform="translate(11 17)">
-          <rect x={0} y={0} width={38} height={15} rx={7.5} fill={C.pinkDeep} {...outline({ strokeWidth: SW * 0.75 })} />
-          <text
-            x={19}
-            y={10.6}
-            textAnchor="middle"
-            fontSize={8.6}
-            fill="#fff"
-            style={{ fontFamily: "'PolySans', system-ui, sans-serif", fontWeight: 500 }}
-          >
-            marco
-          </text>
-        </g>
       </motion.g>
     </svg>
   )

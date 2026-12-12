@@ -1,13 +1,13 @@
 /**
  * Toolkit illustration (purple card).
- * Six hand-drawn technology tiles arranged in a zig-zag along a checkered rail.
+ * Six technology tiles arranged in a loose zig-zag.
  * Each tile reacts on its own: lift, tilt, a glyph-specific micro animation,
  * and a name sticker. Neighbours shift out of the way.
  */
 
 import { motion } from 'framer-motion'
-import { useEffect, useId, useState, type ReactNode } from 'react'
-import { C, CheckerPattern, SPRING_LOOSE, SPRING_SNAP, SPRING_SOFT, SW, cleanId, outline, type ArtProps } from './shared'
+import { useEffect, useState, type ReactNode } from 'react'
+import { C, SPRING_LOOSE, SPRING_SNAP, SPRING_SOFT, TONES, type ArtProps } from './shared'
 
 type Variants = React.ComponentProps<typeof motion.g>['variants']
 
@@ -93,7 +93,7 @@ const PythonGlyph = () => (
   <>
     <rect width={100} height={100} rx={22} fill={C.cream} />
     <motion.g variants={{ off: { x: 0, y: 0 }, on: { x: -4, y: -4, transition: SPRING_SNAP } }}>
-      <rect x={18} y={16} width={50} height={44} rx={18} fill="#3776AB" {...outline({ strokeWidth: 1.2 })} />
+      <rect x={18} y={16} width={50} height={44} rx={18} fill="#3776AB" />
       <motion.circle
         cx={34}
         cy={30}
@@ -104,7 +104,7 @@ const PythonGlyph = () => (
       />
     </motion.g>
     <motion.g variants={{ off: { x: 0, y: 0 }, on: { x: 4, y: 4, transition: SPRING_SNAP } }}>
-      <rect x={32} y={40} width={50} height={44} rx={18} fill={C.yellow} {...outline({ strokeWidth: 1.2 })} />
+      <rect x={32} y={40} width={50} height={44} rx={18} fill={C.yellow} />
       <motion.circle
         cx={66}
         cy={70}
@@ -121,7 +121,7 @@ const PgGlyph = () => (
   <>
     <rect width={100} height={100} rx={22} fill={C.sky} />
     <motion.g variants={{ off: { y: 0 }, on: { y: [0, -3, 0], transition: { duration: 0.5, delay: 0.1 } } }}>
-      <path d="M22 34 v32 a28 12 0 0 0 56 0 v-32" fill="#336791" {...outline({ strokeWidth: 1.3 })} />
+      <path d="M22 34 v32 a28 12 0 0 0 56 0 v-32" fill="#336791" />
       <path d="M22 50 a28 12 0 0 0 56 0" fill="none" stroke={C.cream} strokeWidth={1.4} opacity={0.7} />
       <path d="M22 62 a28 12 0 0 0 56 0" fill="none" stroke={C.cream} strokeWidth={1.4} opacity={0.7} />
     </motion.g>
@@ -131,7 +131,7 @@ const PgGlyph = () => (
       rx={28}
       ry={12}
       fill="#5B93C4"
-      {...outline({ strokeWidth: 1.3 })}
+     
       variants={{ off: { y: 0 }, on: { y: [0, -9, 0], transition: { duration: 0.55, ease: 'easeOut' } } }}
     />
     <motion.circle
@@ -197,7 +197,6 @@ const layoutFor = (compact: boolean) =>
           [136, 112],
           [254, 126],
         ] as const,
-        rail: { y: 104, h: 20 },
       }
     : {
         w: 640,
@@ -211,7 +210,6 @@ const layoutFor = (compact: boolean) =>
           [426, 112],
           [530, 24],
         ] as const,
-        rail: { y: 112, h: 22 },
       }
 
 const stickerVariants: Variants = {
@@ -220,13 +218,11 @@ const stickerVariants: Variants = {
 }
 
 const ToolkitArt = ({ ready, running, compact, reduceMotion }: ArtProps) => {
-  const uid = cleanId(useId())
   const [hover, setHover] = useState<number | null>(null)
   const [tapped, setTapped] = useState<number | null>(null)
   const [nudge, setNudge] = useState<number | null>(null)
   const L = layoutFor(compact)
   const active = hover ?? tapped
-  const railId = `tk-rail-${uid}`
 
   // Ambient: one tile wiggles every few seconds as a hint.
   useEffect(() => {
@@ -252,20 +248,6 @@ const ToolkitArt = ({ ready, running, compact, reduceMotion }: ArtProps) => {
       role="img"
       aria-label="Toolkit: TypeScript, React, Next.js, Python, PostgreSQL and Tailwind CSS"
     >
-      <defs>
-        <CheckerPattern id={railId} s={7} a={C.purpleDeep} b={C.lilac} />
-      </defs>
-
-      {/* checkered rail the tiles ride on */}
-      <motion.g
-        initial={reduceMotion ? false : { opacity: 0, scaleX: 0.6 }}
-        animate={ready ? { opacity: 1, scaleX: 1 } : { opacity: 0, scaleX: 0.6 }}
-        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-        style={{ originX: 0.5, originY: 0.5 }}
-      >
-        <rect x={-4} y={L.rail.y} width={L.w + 8} height={L.rail.h} fill={`url(#${railId})`} {...outline()} />
-      </motion.g>
-
       {TILES.map((t, i) => {
         const [x, y] = L.pos[i]
         const on = active === i
@@ -310,17 +292,16 @@ const ToolkitArt = ({ ready, running, compact, reduceMotion }: ArtProps) => {
             onClick={() => setTapped((cur) => (cur === i ? null : i))}
           >
             <motion.g animate={on ? 'on' : 'off'} initial={false}>
-              {/* hard offset shadow */}
+              {/* hard offset shadow, in the card's deepest tone */}
               <motion.rect
                 width={L.size}
                 height={L.size}
                 rx={22 * (L.size / 100)}
-                fill={C.ink}
+                fill={TONES.toolkit.dark}
                 variants={{ off: { x: 0, y: 0, opacity: 0 }, on: { x: 6, y: 6, opacity: 1, transition: SPRING_LOOSE } }}
               />
               <g transform={`scale(${L.size / 100})`}>
                 <t.Glyph />
-                <rect width={100} height={100} rx={22} fill="none" stroke={C.ink} strokeWidth={SW / (L.size / 100)} />
                 {/* pixel accents */}
                 <rect x={80} y={10} width={6} height={6} fill="#fff" opacity={0.55} />
                 <rect x={88} y={18} width={6} height={6} fill="#fff" opacity={0.3} />
