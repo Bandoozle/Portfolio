@@ -8,9 +8,10 @@
  const out=u=>1-(1-u)**3,ease=x=>x*x*(3-2*x);
  const spring=x=>1-(1-x)**3*cos(5.1*x);
  const white='#fff',black='#201d1d',coral='#f15720',gold='#ffc83a',violet='#6840ff',blue='#3658d9';
- let W,H,S,dark,ink,paper,startTime,frame,timer,returnFocus;
+ let W,H,S,dark,ink,paper,startTime,frame,timer,returnFocus,boxW,boxH;
  function size(){
-   const w=button.clientWidth||innerWidth,h=button.clientHeight||innerHeight;
+   boxW=button.clientWidth;boxH=button.clientHeight;
+   const w=boxW||innerWidth,h=boxH||innerHeight;
    const r=min(devicePixelRatio||1,2,Math.sqrt(3400000/(w*h)));
    canvas.width=Math.round(w*r);canvas.height=Math.round(h*r);
    S=min(canvas.width,canvas.height)/1000;W=canvas.width/S;H=canvas.height/S;
@@ -238,6 +239,8 @@
    startTime??=now;
    const t=(now-startTime)*.001;
    if(t>=(dark?3.08:2.985))return finish(true);
+   // Mobile Safari can settle the viewport after the first frame without firing resize.
+   if(button.clientWidth!==boxW||button.clientHeight!==boxH)size();
    try{
      shot(t);
      if(t<2.49){
