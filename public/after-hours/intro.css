@@ -1,0 +1,21 @@
+#opener{display:none}
+.opening #opener{display:grid;place-items:center;position:fixed;inset:0;width:100%;height:100%;background:var(--paper);overflow:hidden;z-index:1000;color:white}
+.opening .desktop-shell{visibility:hidden}
+.boot{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media(prefers-reduced-motion:no-preference){
+ .arrive .shortcut{--dir:1;animation:land .65s cubic-bezier(.18,.9,.29,1.12) both}
+ .arrive .playground{--dir:-1;animation-delay:.042s}
+ .arrive .system-bar,.arrive .desktop-controls{animation:menus-in .46s var(--ease) .13s both}
+ .arrive .desktop-controls{--slide:10px}
+ @keyframes land{from{transform:translateX(calc(var(--dir) * 44%)) scale(.48) rotate(calc(var(--dir) * 12deg));opacity:0}50%{opacity:1}}
+ @keyframes menus-in{from{opacity:0;translate:0 var(--slide,-10px)}}
+}
+
+#intro-audio{
+  z-index:1001;position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:max(15px,env(safe-area-inset-left));
+  color:white;background:#191822e6;font-size:.91rem;font-weight:580;letter-spacing:-.019em;
+  border-radius:28px;padding:12px 16px;display:flex;gap:8px;align-items:center;border:1px solid #ffffff40;
+  box-shadow:0 3px 17px #0001
+}
+#intro-audio:hover{background:#3658d9}
+:root:not(.opening) #intro-audio{display:none}

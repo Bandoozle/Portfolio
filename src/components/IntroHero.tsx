@@ -21,9 +21,11 @@ const ARC_IMAGES = [about1, about2, about3, about4] as const
 const ARC_ITEMS = [...ARC_IMAGES, ...ARC_IMAGES, ...ARC_IMAGES, ...ARC_IMAGES, ...ARC_IMAGES] as const
 
 /**
- * On load the wheel gets one gentle push that eases to rest (deg/s, time constant in s).
- * Visible motion ends within ~4s, so there is no endless orbit and no pause control.
+ * The wheel never rests: it drifts about one photo every five seconds (deg/s), and only
+ * holds still while it is grabbed. On load it gets a livelier push that eases into the
+ * drift (deg/s, time constant in s); throws ease back into it the same way.
  */
+const ARC_DRIFT = 3.6
 const ARC_INTRO = { vel: 14, tau: 1.2 }
 
 /**
@@ -85,7 +87,7 @@ const easeOutCubic = (t: number) => 1 - (1 - t) ** 3
 
 let navScrollRaf = 0
 
-const scrollMainToHash = (hash: string) => {
+const scrollMainToHash = (hash: string, instant = false) => {
   const id = hash.replace(/^#/, '')
   if (!id) return
 
@@ -106,7 +108,7 @@ const scrollMainToHash = (hash: string) => {
         pad -
         extra
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (instant || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     scroller.scrollTo({ top: nextTop, behavior: 'auto' })
     return
   }
@@ -138,6 +140,24 @@ const onNavHashClick = (event: MouseEvent<HTMLAnchorElement>) => {
 
 const StickyNav = () => {
   const [overExperience, setOverExperience] = useState(false)
+
+  // The site scrolls inside <main>. Resolve links from Ask and old bookmarks after React mounts.
+  useEffect(() => {
+    let frame = 0
+    const followLink = () => {
+      cancelAnimationFrame(frame)
+      const hash = window.location.hash
+      if (hash && Object.prototype.hasOwnProperty.call(NAV_SCROLL_OFFSET, hash.slice(1))) {
+        frame = requestAnimationFrame(() => scrollMainToHash(hash, true))
+      }
+    }
+    followLink()
+    window.addEventListener('hashchange', followLink)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('hashchange', followLink)
+    }
+  }, [])
 
   useEffect(() => {
     const scroller = document.querySelector('[data-main] main')
@@ -180,23 +200,25 @@ const StickyNav = () => {
       {/* Desktop — full tab bar */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-50 hidden justify-center px-4 pt-6 sm:flex md:px-5 md:pt-7">
         <nav
-          className="pointer-events-auto flex w-fit max-w-[calc(100vw-1.5rem)] items-center justify-center gap-4 text-[#F4F4F4]"
+          className="pointer-events-auto flex w-fit max-w-[calc(100vw-1.5rem)] items-center justify-center gap-2 lg:gap-4 text-[#F4F4F4]"
           style={FONT_DISPLAY}
           aria-label="Primary"
         >
           <a
-            href="#hero"
-            onClick={onNavHashClick}
-            className="flex h-[clamp(2.75rem,4.5vw,3.35rem)] shrink-0 items-center justify-center rounded-[10px] px-5 transition-[background-color,border-color,opacity] duration-300 ease-out hover:opacity-70"
+            href="/#desktop"
+            aria-label="Back to desktop"
+            title="Back to desktop"
+            className="flex size-[clamp(2.75rem,4.5vw,3.35rem)] shrink-0 items-center justify-center rounded-[10px] transition-opacity hover:opacity-75"
             style={{ backgroundColor: barBg, border: barBorder }}
           >
-            <span className="whitespace-nowrap text-[clamp(0.95rem,1.7vw,1.15rem)] font-normal leading-none tracking-[-0.015em]">
-              Home
-            </span>
+            <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <rect x="2" y="3" width="20" height="15" rx="3.5" />
+              <path d="M12 18v3M8 21h8M9.5 8.3v1M14.5 8.3v1M8.5 12c1.6 2.8 5.4 2.8 7 0" />
+            </svg>
           </a>
 
           <ul
-            className="flex h-[clamp(2.75rem,4.5vw,3.35rem)] items-center gap-x-6 rounded-[10px] px-6 transition-[background-color,border-color] duration-300 ease-out md:gap-x-7 md:px-7"
+            className="flex h-[clamp(2.75rem,4.5vw,3.35rem)] items-center gap-x-3 rounded-[10px] px-3 transition-[background-color,border-color] duration-300 ease-out md:gap-x-5 md:px-5 lg:gap-x-7 lg:px-7"
             style={{ backgroundColor: barBg, border: barBorder }}
           >
             {MENU_LINKS.map((link) => (
@@ -369,36 +391,6 @@ const useMomentumDrag = (
   return { handlers, held }
 }
 
-/**
- * Hovering or focusing the photos freezes any automatic motion (the intro push), so they
- * hold still while someone looks at them or is about to drag. Dragging still works.
- */
-const usePauseOnAttention = (engine: React.RefObject<Momentum | null>) => {
-  const hover = useRef(false)
-  const focus = useRef(false)
-  const sync = () => engine.current?.setPaused(hover.current || focus.current)
-  return {
-    onPointerEnter: (e: React.PointerEvent<HTMLElement>) => {
-      if (e.pointerType !== 'mouse') return
-      hover.current = true
-      sync()
-    },
-    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => {
-      if (e.pointerType !== 'mouse') return
-      hover.current = false
-      sync()
-    },
-    onFocus: () => {
-      focus.current = true
-      sync()
-    },
-    onBlur: () => {
-      focus.current = false
-      sync()
-    },
-  }
-}
-
 const WHEEL_TAU = 0.55
 const WHEEL_MAX_VEL = 420 // deg/s
 const WHEEL_LEAN = 0.045 // deg of lean per deg/s
@@ -414,7 +406,6 @@ const ImageArc = ({ reducedMotion }: { reducedMotion: boolean }) => {
 
   const radiusPx = () => window.innerWidth * (parseFloat(ARC_RADIUS) / 100)
   const { handlers, held } = useMomentumDrag(engine, (px) => (px / radiusPx()) * (180 / Math.PI), () => {})
-  const attention = usePauseOnAttention(engine)
 
   useEffect(() => {
     const wheel = wheelRef.current
@@ -446,7 +437,7 @@ const ImageArc = ({ reducedMotion }: { reducedMotion: boolean }) => {
       })
     }
 
-    const e = createMomentum({ ambient: 0, intro: ARC_INTRO, dir: 1, tau: WHEEL_TAU, maxVel: WHEEL_MAX_VEL, stepMs: STEP_MS, paint })
+    const e = createMomentum({ ambient: ARC_DRIFT, intro: ARC_INTRO, dir: 1, tau: WHEEL_TAU, maxVel: WHEEL_MAX_VEL, stepMs: STEP_MS, paint })
     engine.current = e
 
     // Run only on desktop/tablet widths and while the hero is on screen.
@@ -494,7 +485,6 @@ const ImageArc = ({ reducedMotion }: { reducedMotion: boolean }) => {
         tabIndex={0}
         onKeyDown={onKeyDown}
         {...handlers}
-        {...attention}
         className="relative w-full select-none overflow-x-hidden overflow-y-hidden outline-none [touch-action:pan-y] focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-[var(--site-accent)]"
         style={{
           height: STAGE_H,
@@ -567,6 +557,8 @@ const ImageArc = ({ reducedMotion }: { reducedMotion: boolean }) => {
 const CAROUSEL_CARD_W = 'min(68vw, 15.5rem)'
 const CAROUSEL_CARD_H = 'min(54vw, 12.25rem)'
 /** Same gentle settle-to-rest push as the wheel, in px/s. */
+/** Mobile strip: same rhythm as the wheel, about one card every five seconds (px/s). */
+const CAROUSEL_DRIFT = 50
 const CAROUSEL_INTRO = { vel: 90, tau: 1.2 }
 const CAROUSEL_ITEMS = [...ARC_IMAGES, ...ARC_IMAGES, ...ARC_IMAGES] as const
 const CAROUSEL_GAP_PX = 12
@@ -579,7 +571,6 @@ const ImageCarousel = ({ reducedMotion }: { reducedMotion: boolean }) => {
   const cardEls = useRef<(HTMLDivElement | null)[]>([])
   const engine = useRef<Momentum | null>(null)
   const { handlers, held } = useMomentumDrag(engine, (px) => px, () => {})
-  const attention = usePauseOnAttention(engine)
 
   useEffect(() => {
     const track = trackRef.current
@@ -608,7 +599,7 @@ const ImageCarousel = ({ reducedMotion }: { reducedMotion: boolean }) => {
     }
 
     const e = createMomentum({
-      ambient: 0,
+      ambient: CAROUSEL_DRIFT,
       intro: CAROUSEL_INTRO,
       dir: -1,
       tau: WHEEL_TAU,
@@ -702,7 +693,6 @@ const ImageCarousel = ({ reducedMotion }: { reducedMotion: boolean }) => {
         tabIndex={0}
         onKeyDown={onKeyDown}
         {...handlers}
-        {...attention}
         className="relative overflow-x-hidden outline-none [touch-action:pan-y] select-none focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--site-accent)]"
       >
         <div ref={trackRef} className="flex w-max items-center gap-3 will-change-transform px-3 py-1">

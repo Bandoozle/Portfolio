@@ -297,6 +297,13 @@ const MobileNav = ({ navigate }: Props) => {
                 transition={GROW}
                 className="overflow-hidden"
               >
+                <a href="/#desktop" className="mx-2.5 mt-2 flex h-10 items-center gap-2 rounded-[10px] pl-3.5 text-[0.9rem] hover:bg-white/10">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                    <rect x="2" y="3" width="20" height="15" rx="3.5" />
+                    <path d="M12 18v3M8 21h8M9.5 8.3v1M14.5 8.3v1M8.5 12c1.6 2.8 5.4 2.8 7 0" />
+                  </svg>
+                  Back to desktop
+                </a>
                 <motion.ul
                   id={listId}
                   role="listbox"
@@ -343,7 +350,10 @@ const MobileNav = ({ navigate }: Props) => {
           </AnimatePresence>
 
           <div className="flex h-[3.25rem] items-center pl-4 pr-1.5">
-            <Ribbon index={index} dir={dir} still={!moved.current} />
+            <a href="/#desktop" aria-label="Back to desktop" title="Back to desktop"
+              className="-mx-2 flex size-11 items-center justify-center rounded-full active:bg-white/10">
+              <Ribbon index={index} dir={dir} still={!moved.current} />
+            </a>
             <span aria-hidden className="mx-3 h-5 w-px bg-[#F4F4F4]/15" />
 
             {/* fixed-width slot: the closed toolbar never resizes between sections */}

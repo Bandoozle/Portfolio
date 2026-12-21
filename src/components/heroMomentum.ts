@@ -2,16 +2,15 @@
  * One-dimensional momentum engine for the hero photos (desktop wheel in degrees,
  * mobile strip in pixels). Graduated from the motion playground prototype.
  *
+ *  drift    the strip keeps moving at `ambient` units/s; it only holds still while grabbed
  *  track    while the pointer is down, position follows the pointer 1:1 (no easing)
- *  intro    optional: on load the strip gets one gentle push that eases to rest (visible
- *           motion ends within ~4s, so no pause control is needed: WCAG 2.2.2)
+ *  intro    optional: on load the strip gets a livelier push that eases into the drift
  *  release  the last ~100ms of movement becomes a throw that decays (time constant `tau`)
- *           into the ambient drift (0 = coast to a stop)
+ *           back into the drift
  *  step     keyboard steps ease out over `stepMs` and can be interrupted by a grab
- *  pause    drift and the intro push decay to a standstill (hover/focus); dragging still works
  *  reduce   no drift, no coasting, steps jump; dragging still works 1:1
  *
- * A single rAF loop runs only while something is moving and the strip is on screen.
+ * A single rAF loop runs while the strip is on screen (always, while it drifts).
  */
 
 export type MomentumFrame = {
@@ -33,9 +32,6 @@ type Options = {
   paint: (frame: MomentumFrame) => void
 }
 
-/** How fast hover/focus brings the intro push to rest (s). */
-const PAUSE_TAU = 0.16
-
 const easeOutQuint = (t: number) => 1 - Math.pow(1 - t, 5)
 
 export const createMomentum = (o: Options) => {
@@ -44,7 +40,6 @@ export const createMomentum = (o: Options) => {
   let introActive = !!o.intro
   let dir: number = o.dir
   let lean = 0
-  let paused = false
   let reduce = false
   let onScreen = true
   let drag: null | { pos0: number; samples: { t: number; pos: number }[] } = null
@@ -52,7 +47,7 @@ export const createMomentum = (o: Options) => {
   let raf = 0
   let last = 0
 
-  const target = () => (reduce || paused ? 0 : o.ambient * dir)
+  const target = () => (reduce ? 0 : o.ambient * dir)
   const settled = () =>
     !drag && !step && target() === 0 && Math.abs(vel) < 0.01 && Math.abs(lean) < 0.01
 
@@ -71,9 +66,7 @@ export const createMomentum = (o: Options) => {
     } else if (!drag) {
       if (reduce) vel = 0
       else {
-        // Hover/focus freezes only the automatic intro push (quickly, but smoothly); a throw
-        // the visitor made always coasts out on its own, even with the pointer still over it.
-        const tau = introActive && o.intro ? (paused ? PAUSE_TAU : o.intro.tau) : o.tau
+        const tau = introActive && o.intro ? o.intro.tau : o.tau
         vel += (target() - vel) * (1 - Math.exp(-dt / tau))
         if (introActive && Math.abs(vel - target()) < 0.05) introActive = false
       }
@@ -147,10 +140,6 @@ export const createMomentum = (o: Options) => {
       } else {
         step = { from: pos, to, t0: performance.now() }
       }
-      kick()
-    },
-    setPaused(p: boolean) {
-      paused = p
       kick()
     },
     setReduce(r: boolean) {

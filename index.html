@@ -1,42 +1,240 @@
 <!doctype html>
-<html lang="en" class="dark">
-  <head>
-    <meta charset="UTF-8" />
-    <!-- Brand mark: the nav ribbon. favicon.svg animates in Firefox (Chrome/Edge via src/brand/faviconMotion.ts); ICO/PNG are static fallbacks. -->
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Marco Areliano Suteja is a full-stack developer building polished products, machine-learning systems and AI tools. Computer Science graduate from Simon Fraser University." />
-    <meta name="keywords" content="Marco Suteja, AI, Machine Learning, Full-Stack Development, Portfolio, Computer Science, SFU" />
-    <meta name="author" content="Marco Areliano Suteja" />
-    
-    <link rel="canonical" href="https://www.marcosuteja.com/" />
-    <meta name="theme-color" content="#F4F4F4" />
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Marco Suteja’s desktop in Vancouver. Explore my projects, ask about my work, or play chess, Sudoku and Brick Breaker.">
+<meta name="keywords" content="Marco Suteja, AI, Machine Learning, Full-Stack Development, Portfolio, Computer Science, SFU">
+<meta name="author" content="Marco Areliano Suteja">
+<title>Marco Suteja | Desktop</title>
+<link rel="canonical" href="https://www.marcosuteja.com/">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Marco Suteja | Full-stack developer">
+<meta property="og:description" content="Visit my desktop, explore my projects and play a few games.">
+<meta property="og:url" content="https://www.marcosuteja.com/">
+<meta property="og:image" content="https://www.marcosuteja.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Marco Areliano Suteja — portfolio">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Marco Suteja | Full-stack developer">
+<meta name="twitter:description" content="Visit my desktop, explore my projects and play a few games.">
+<meta name="twitter:image" content="https://www.marcosuteja.com/og-image.png">
+<link rel="icon" href="/after-hours/mark.svg?v=2" type="image/svg+xml">
+<link rel="preload" href="/after-hours/assets/type/dm.ttf" as="font" type="font/ttf" crossorigin>
+<script>
+// All portfolio links use the folder destination, including the links in Ask.
+const workURL = '/portfolio';
+// Keep links from the earlier one-page site working. Leave Playground and shared cards alone.
+const legacySection = ['#hero','#about','#projects','#what-i-do','#experience','#faq','#contact','#content'].includes(location.hash);
+if (legacySection || location.pathname === '/portfolio/') {
+  location.replace(workURL + location.search + location.hash);
+}
+// Resolve the same preference before the first paint on every entry route.
+const desktopTheme=(()=>{
+ const key='ms-desktop-theme',device=matchMedia('(prefers-color-scheme: dark)');
+ let selected;
+ try{selected=localStorage.getItem(key)}catch{}
+ function apply(){
+   const mode=selected==='dark'||selected==='light'?selected:(device.matches?'dark':'light');
+   document.documentElement.dataset.theme=mode;
+   document.querySelector('meta[name="theme-color"]').content=mode==='dark'?'#0d0d0d':'#ffffff';
+   document.dispatchEvent(new Event('desktopthemechange'));
+ }
+ apply();
+ device.addEventListener?.('change',apply);
+ addEventListener('storage',e=>{
+   if(e.key===key||e.key===null){selected=e.newValue;apply()}
+ });
+ return {set(mode){
+   selected=mode;
+   try{localStorage.setItem(key,mode)}catch{}
+   apply();
+ }};
+})();
+if ((!location.hash || location.hash==='#home') && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) {
+  document.documentElement.classList.add('opening');
+  window.introWatchdog=setTimeout(()=>document.documentElement.classList.remove('opening'),5000);
+}
+</script>
+<link rel="stylesheet" href="/after-hours/intro.css">
+<link rel="stylesheet" href="/after-hours/main.css">
+<link rel="stylesheet" href="/after-hours/playground.css">
+<link rel="stylesheet" href="/after-hours/ask.css">
+<link rel="stylesheet" href="/after-hours/games.css">
+<script defer src="/after-hours/sound.js"></script>
+<script defer src="/after-hours/feedback.js"></script>
+<script defer src="/after-hours/intro.js"></script>
+<script defer src="/after-hours/spectrum.js"></script>
+<script defer src="/after-hours/chess.js"></script>
+<script defer src="/after-hours/sudoku.js"></script>
+<script defer src="/after-hours/breaker.js"></script>
+<script defer src="/after-hours/instruments.js"></script>
+<script defer src="/after-hours/cube.js"></script>
+<script defer src="/after-hours/director.js"></script>
+<script defer src="/after-hours/postcards.js"></script>
+<script defer src="/after-hours/prompt.js"></script>
+<script defer src="/after-hours/ask.js"></script>
+<script defer src="/after-hours/main.js"></script>
+</head>
+<body>
+<audio preload="auto" id="intro-score" src="/after-hours/assets/intro.mp3"></audio>
+<button type="button" id="intro-audio" hidden><svg class="icon" aria-hidden="true"><use href="#volume"/></svg>Play with sound</button>
+<button type="button" id="opener" aria-label="Skip intro">
+  <canvas class="boot" aria-hidden="true"></canvas>
+</button>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="shapes" aria-hidden="true">
+  <symbol id="rays" viewBox="0 0 100 100">
+    <path d="M13 59Q15 39 17 15Q19 8 25 10Q33 10 31 18L18 56Z"/>
+    <path d="M32 67Q43 45 63 17Q69 8 76 14Q82 20 74 28L36 67Z"/>
+    <path d="M43 85Q66 69 85 61Q94 58 96 65Q97 71 90 73L46 89Z"/>
+  </symbol>
 
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://www.marcosuteja.com/" />
-    <meta property="og:title" content="Marco Areliano Suteja | Full-stack, ML & AI Developer" />
-    <meta property="og:description" content="Full-stack products, machine learning and AI tools, built with care for design and engineering." />
-    <meta property="og:image" content="https://www.marcosuteja.com/og-image.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Marco Areliano Suteja — portfolio" />
+  <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h.8M3 12h.8M3 18h.8"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="find" viewBox="0 0 24 24"><circle cx="10.25" cy="10.25" r="7.2"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="stack" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="die" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></symbol>
+  <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 6 6L21 6"/></symbol>
+  <symbol id="letter" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></symbol>
+  <symbol id="document" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h5"/></symbol>
+  <symbol id="album" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.7"/><path d="m5 20 10-10 6 6"/></symbol>
+  <symbol id="music" viewBox="0 0 24 24"><path d="M8 17V6l12-3v11M8 10l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="15" rx="3" ry="2.4"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M2 7a2 2 0 0 1 2-2h6l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20"/></symbol>
+  <symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/></symbol>
+  <symbol id="play-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7 5v14M17 5v14"/></symbol>
+  <symbol id="quiet" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9l6 6m0-6-6 6"/></symbol>
+  <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></symbol>
 
-    <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Marco Areliano Suteja | Full-stack, ML & AI Developer" />
-    <meta name="twitter:description" content="Full-stack products, machine learning and AI tools, built with care for design and engineering." />
-    <meta name="twitter:image" content="https://www.marcosuteja.com/og-image.png" />
-    <!-- Body weight is needed on first paint; start it with the HTML. -->
-    <link rel="preload" href="/fonts/polysans/polysanstrial-neutral.otf" as="font" type="font/otf" crossorigin />
-    
-    <title>Marco Areliano Suteja | Personal Website & Portfolio</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+<symbol id="case" viewBox="0 0 24 24"><rect x="2.3" y="7" width="19.4" height="13.6" rx="2.5"/><path d="M8 7V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V7M2.5 12.1Q12 16 21.5 12.1M12 13v2"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.3"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></symbol>
+<symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3.5 7.2 12 12l8.5-4.8M12 12v10M7.6 4.5l8.7 4.9"/></symbol>
+<symbol id="pane" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M9 5v14"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 1.6v2.2M12 20.2v2.2M1.6 12h2.2M20.2 12h2.2M4.7 4.7l1.6 1.6m11.4 11.4 1.6 1.6M4.7 19.3l1.6-1.6M17.7 6.3l1.6-1.6"/></symbol>
+<symbol id="sunset" viewBox="0 0 24 24"><path d="M6.5 15a5.5 5.5 0 0 1 11 0M2 15h20M5 19h14M12 2.5V5m-9.2 2 2.1 1.9M21.2 7l-2.1 1.9"/></symbol>
+<symbol id="rain" viewBox="0 0 24 24"><path d="M5.2 14a4.25 4.25 0 0 1 .64-8.4c2.75-6.3 12.1-4.2 12.1 2 4.6-.2 5.5 6.4.9 6.4M9.4 13l-1.5 3.6m5.7-2.4-2.8 7.2m6.1-5.1-1.6 4.1M6.7 20h0"/></symbol>
+<symbol id="ear" viewBox="0 0 24 24"><path d="M2.5 15v-3a9.5 9.5 0 1 1 19 0v3"/><rect x="2.5" y="11.8" width="5.5" height="9" rx="2"/><rect x="16" y="11.8" width="5.5" height="9" rx="2"/></symbol>
+<symbol id="skip-song" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5v14l10-7z"/><path stroke-width="2.6" d="M19 5v14"/></symbol>
+<symbol id="linkedin" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7.3 10v7M11.5 10v7M11.5 13c0-3.8 5.6-4.3 5.6-.1V17" stroke-width="2.1"/><circle cx="7.3" cy="7.1" r=".64"/></symbol>
+<symbol id="github" viewBox="0 0 24 24"><path d="M9 21.6C4.4 23 4.5 19.3 2.8 19m12.4 2.6v-3.4q0-1.5-1-2.1c3.7-.4 6.7-1.9 6.7-7.1 0-1.6-.5-2.7-1.5-3.8.4-1.2.4-2.4-.1-3.6-1.9-.3-3.5.8-4.6 1.4-1.9-.5-4.2-.5-5.7 0-1.6-1-3.1-1.6-4.5-1.4q-.9 1.9-.1 3.6A5.5 5.5 0 0 0 3 9c0 5.2 2.9 6.7 6.8 7.1q-1 1-1 2.5v3"/></symbol>
+
+  <symbol id="display" viewBox="0 0 128 108">
+    <rect class="glass" x="2" y="5" width="124" height="82" rx="15" fill="currentColor"/>
+    <path d="M49 90h30v4.8c0 3.1 1.5 4.2 5.8 4.2h4.8a3.5 3.5 0 0 1 0 7H38.4a3.5 3.5 0 0 1 0-7h4.8c4.3 0 5.8-1.1 5.8-4.2Z" fill="currentColor"/>
+  </symbol>
+  <symbol id="grin" viewBox="0 0 48 40">
+    <path d="M12 5v9M36 5v9M5 23c8 15.5 30 15.5 38 0" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="night" viewBox="0 0 24 24"><path d="M20.9 14a9.2 9.2 0 0 1-10.8-10.8A9.1 9.1 0 1 0 20.9 14Z"/></symbol>
+  <symbol id="repeat" viewBox="0 0 24 24"><path d="M3 5v6h6 M3.3 11a9 9 0 1 1 1.3 6"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="waves" viewBox="0 0 24 24"><path d="M3 9v6M7.5 5v14M12 3v18M16.5 6v12M21 9v6"/></symbol>
+<symbol id="spin" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5" ry="11" transform="rotate(42 12 12)"/><ellipse cx="12" cy="12" rx="5" ry="11" transform="rotate(-42 12 12)"/><circle cx="12" cy="12" r="1.5"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="13" height="13" rx="1.8"/><path d="M8 5V4a1 1 0 0 1 1-1h10c1 0 2 1 2 2v10a1 1 0 0 1-1 1h-1"/></symbol>
+<symbol id="mix" viewBox="0 0 24 24"><path d="M6 3v6m0 4v8M12 3v11m0 4v3M18 3v3m0 4v11"/><circle cx="6" cy="11" r="2"/><circle cx="12" cy="16" r="2"/><circle cx="18" cy="8" r="2"/></symbol>
+<symbol id="bulb" viewBox="0 0 24 24"><path d="M10 17v-1a7 7 0 1 1 4 0v1zM10 21h4"/></symbol>
+<symbol id="keys" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.2M10 9h.2M14 9h.2M18 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15.5h8"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M3 6.5h4l1.5-3h7l1.5 3h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="currentColor"/></symbol></svg>
+<div class="desktop-shell">
+  <div class="glow day-glow" aria-hidden="true"></div>
+  <div class="glow night-glow" aria-hidden="true"></div>
+  <header class="system-bar">
+    <div class="audio-controls">
+    <button class="tuner" data-panel="radio" aria-expanded="false" aria-controls="radio" aria-label="Studio radio" title="Studio radio">
+      <span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="tuner-label">Studio radio</span>
+    </button>
+    <button id="effects" type="button" aria-label="Mute sound effects"></button>
+    </div>
+    <div class="tray">
+      <button class="place" data-panel="profile" aria-controls="profile" aria-expanded="false" aria-label="Vancouver · Profile and contact" title="Profile and contact"><span data-icon="pin"></span>Vancouver</button>
+      <span class="divider"></span>
+      <time id="clock" aria-label="Time in Vancouver"></time>
+    </div>
+  </header>
+  <main class="launcher">
+    <h1 class="sr-only">Marco Suteja’s desktop</h1>
+    <nav aria-label="Desktop" class="choices">
+      <a class="shortcut folder" href="/portfolio" aria-label="Portfolio">
+        <span class="object files" aria-hidden="true">
+          <svg class="folder-back" viewBox="0 0 128 108" fill="currentColor">
+            <path d="M4 32V20A12 12 0 0 1 16 8h28c5 0 7.5 1.6 11 5.1l6 5.8C64 21.6 66 22 70 22h42a12 12 0 0 1 11.83 10H4Z"/>
+          </svg>
+          <span class="snap left"><img src="/after-hours/assets/photos/3.webp" alt=""></span>
+          <span class="snap right"><img src="/after-hours/assets/photos/5.webp" alt=""></span>
+          <svg class="flap" viewBox="0 0 128 108">
+            <rect fill="currentColor" y="36.5" width="128" height="69.5" rx="12"/>
+            <g class="stamp" stroke="white" stroke-width="5.5">
+              <path d="M101 66v28m-14-14h28M91.1 70.1l19.8 19.8m0-19.8L91.1 89.9"/>
+            </g>
+          </svg>
+        </span>
+        <span class="title">Portfolio</span>
+      </a>
+      <a class="shortcut playground" href="#playground" aria-label="Playground">
+        <span class="object computer" aria-hidden="true">
+          <svg class="display" viewBox="0 0 128 108"><use href="#display"/></svg>
+          <svg class="smiley" viewBox="0 0 48 40" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round">
+            <g class="eyes"><path d="M12 5v9"/><path class="wink" d="M36 5v9"/></g>
+            <path d="M5 23c8 15.5 30 15.5 38 0"/>
+          </svg>
+        </span>
+        <span class="title">Playground</span>
+      </a>
+    </nav>
+    <div class="desktop-controls">
+      <button class="replay-intro"><span data-icon="repeat"></span>Replay intro</button>
+      <button type="button" class="theme"><span data-icon="night"></span><span>Dark mode</span></button>
+    </div>
+  </main>
+  <div id="shade" hidden></div>
+  <section class="window" id="app-window" hidden aria-label="Playground" tabindex="-1">
+    <header class="win-head">
+      <div class="app-brand"><svg viewBox="0 0 128 108" aria-hidden="true"><use href="#display"/><use href="#grin" x="39" y="26" width="50" height="42" color="var(--head)"/></svg>Playground</div>
+      <div class="window-name"></div>
+      <div class="win-buttons">
+        <button type="button" class="theme" aria-label="Dark mode" title="Dark mode"></button>
+        <button class="resize" aria-label="Maximize window" title="Maximize window" data-icon="expand"></button>
+        <button class="close" aria-label="Close Playground" title="Return to desktop (Esc)" data-icon="cross"></button>
+      </div>
+    </header>
+    <aside class="sidebar">
+      <nav class="sections" aria-label="Playground"></nav>
+      <div class="side-bottom">
+        <div class="mini-player">
+          <button data-panel="radio" aria-label="Choose music" aria-expanded="false" aria-controls="radio"><img class="cover" src="/after-hours/assets/radio/blue.svg" alt=""><span><strong class="song-label">Blue hour</strong><small>Studio radio</small></span></button>
+          <button class="radio-play" aria-label="Play studio radio" data-icon="play-icon"></button>
+        </div>
+        <button class="back" data-icon-text="monitor">Desktop</button>
+      </div>
+    </aside>
+    <div id="stage" tabindex="-1"></div>
+  </section>
+  <section class="popover identity" id="profile" aria-label="About Marco" hidden>
+    <div class="bio">
+      <img src="/after-hours/assets/desktop/marco.webp" width="70" height="70" alt="Painted portrait of Marco Suteja">
+      <div><h2>Marco Suteja</h2><p>Full-stack developer</p><p>Vancouver, BC</p></div>
+    </div>
+    <div class="links">
+      <a href="https://github.com/Bandoozle" rel="noopener" target="_blank" data-icon-text="github">GitHub</a>
+      <a href="https://www.linkedin.com/in/marcosuteja/" rel="noopener" target="_blank" data-icon-text="linkedin">LinkedIn</a>
+      <a href="mailto:smarcoareliano@gmail.com" data-icon-text="letter">Email</a>
+    </div>
+  </section>
+  <section class="popover music" id="radio" aria-label="Studio radio" hidden>
+    <div class="pop-title"><h2>Studio radio</h2><button class="radio-play" aria-label="Play studio radio" data-icon="play-icon"></button></div>
+    <div id="tracks"></div>
+    <label class="volume"><span data-icon="volume"></span><input type="range" id="radio-volume" min="0" max="100" value="68" aria-label="Volume"></label>
+  </section>
+</div>
+<noscript><style>#opener,.playground,.desktop-controls,.system-bar{display:none!important}</style></noscript>
+</body>
 </html>

@@ -1,0 +1,129 @@
+/* Portfolio conversations share the same light and gesture as Postcards. */
+.ask{
+  --bubble:#ffffffed;--bubble-edge:#3d2c401a;--answer:#211c23;--meta:#625c68;
+  --pill:#24162e0d;--pill-hot:#26192d19;--tint:#3453d0;--sent:#27242d;
+  --content:min(100%,670px);--portrait:clamp(66px,14cqh,104px);
+  user-select:text
+}
+:root[data-theme=dark] .ask{
+  --bubble:#1a1a21f5;--bubble-edge:#ffffff20;--answer:#faf9ff;--meta:#c6c2d1;
+  --pill:#ffffff11;--pill-hot:#ffffff21;--tint:#b0c1ff;--sent:#425ad3
+}
+.ask .composer{width:var(--content)}
+.ask .invitation p{max-width:38ch}
+.portrait{width:var(--portrait);aspect-ratio:1;position:relative;margin:0 auto 19px;animation:hello .7s var(--pop) both}
+.portrait img,.conversation-head img{border-radius:50%;height:auto;background:#e94a22}
+.portrait img{width:100%;box-shadow:0 5px 18px -5px #66240d42,inset 0 0 0 1px #ffffff3d}
+.typing{display:inline-flex;align-items:center;justify-content:center;gap:3.5px}
+.typing i{width:5px;height:5px;border-radius:50%;background:currentColor}
+.portrait .typing{
+  position:absolute;right:-19%;top:1%;width:47%;height:34%;border-radius:50px;
+  color:white;background:#3658d9;gap:8%;transform:rotate(7deg);transform-origin:25% 90%;
+  box-shadow:0 3px 9px #3045ad26;animation:say-hi .6s var(--pop) .22s both
+}
+.portrait .typing::after{content:"";position:absolute;left:13%;bottom:-13%;border-top:8px solid #3658d9;border-right:9px solid transparent;transform:rotate(11deg)}
+.portrait .typing i{width:11%;height:auto;aspect-ratio:1}
+.typing i{animation:hello-dots 3.2s ease-in-out infinite}
+.typing i:nth-child(2){animation-delay:.11s}
+.typing i:nth-child(3){animation-delay:.22s}
+@keyframes hello{from{opacity:0;transform:scale(.72) rotate(-11deg)}}
+@keyframes say-hi{from{opacity:0;transform:scale(.45) rotate(-25deg)}}
+@keyframes hello-dots{0%,22%,100%{translate:0 0}11%{translate:0 -2.3px}}
+.surprise:hover .icon{animation:toss .63s var(--pop)}
+@keyframes toss{50%{transform:rotate(108deg) scale(.9)}to{transform:rotate(180deg)}}
+.ask.chatting{
+  height:100%;min-height:0;grid-template-rows:auto minmax(0,1fr) auto;align-items:stretch;
+  padding:clamp(8px,2.5cqh,22px) clamp(13px,4cqw,42px) clamp(10px,3cqh,24px);
+}
+.chatting>.glow::before,.chatting>.glow::after{inset-block-start:46%}
+.conversation-head,.conversation-head div,.restart,.references,.references a,.follow{display:flex;align-items:center}
+.conversation-head{justify-content:space-between;width:var(--content);padding:0 0 9px}
+.conversation-head div{gap:9px;font-size:1.05rem;font-weight:640}
+.conversation-head img{width:32px}
+.restart,.references a,.follow button{
+  color:inherit;gap:6px;padding:8px 12px;border-radius:22px;font-size:.9rem;line-height:1.25;
+  font-weight:550;transition:background .17s;letter-spacing:-.016em
+}
+.restart{padding-inline:10px;background:var(--pill)}
+.restart .icon{width:17px;height:17px}
+.history{
+  align-self:stretch;min-height:0;width:100%;overflow:auto;overscroll-behavior:contain;
+  padding:0 5px;scrollbar-width:thin;scrollbar-color:var(--pill-hot) transparent;
+  mask-image:linear-gradient(transparent,black 9px,black calc(100% - 9px),transparent)
+}
+.thread{width:var(--content);margin:0 auto;padding:11px 0 20px}
+.turn+.turn{margin-top:24px}
+.question,.reply{
+  line-height:1.48;letter-spacing:-.014em;font-size:1rem;overflow-wrap:anywhere;
+  width:fit-content;max-width:100%;animation:answer .32s var(--ease) both
+}
+.question{margin-left:auto;padding:10px 16px;color:white;background:var(--sent);border-radius:21px 21px 6px 21px;max-width:87%;white-space:pre-wrap}
+.reply{
+  padding:17px 19px;margin-top:12px;border-radius:6px 21px 21px 21px;
+  background:var(--bubble);border:1px solid var(--bubble-edge);color:var(--answer);box-shadow:0 4px 12px #2e0b3c09
+}
+.reply p{max-width:61ch;text-wrap:pretty}
+@keyframes answer{from{opacity:.35;transform:translateY(6px)}}
+.references,.follow{gap:6px;flex-wrap:wrap;margin-top:14px}
+.references a{color:var(--tint);border:1px solid var(--bubble-edge)}
+.references .icon{width:16px;height:16px}
+.follow button{background:var(--pill)}
+.follow button:hover,.references a:hover,.work-tile:hover,.restart:hover{background:var(--pill-hot)}
+.work-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.work-tile{
+  display:flex;flex-direction:column;overflow:hidden;border-radius:12px;background:var(--pill);
+  transition:background .18s,transform .3s var(--ease)
+}
+.work-tile:hover{transform:translateY(-2px)}
+.work-tile img,.project-banner img{width:100%;height:auto;object-fit:cover;aspect-ratio:1.72}
+.work-tile span,.project-banner span{display:grid;gap:2px;line-height:1.25}
+.work-tile span{padding:9px 10px 11px}
+.work-tile strong{font-size:.96rem;font-weight:650;letter-spacing:-.025em}
+.work-tile small,.project-banner small{font-size:.86rem;color:var(--meta)}
+.project-banner{display:flex;align-items:center;gap:14px;margin-bottom:13px}
+.project-banner img{width:28%;max-width:126px;border-radius:10px}
+.project-banner strong{font-size:1.22rem;font-weight:650;letter-spacing:-.035em}
+.chatting .prompt-box{
+  margin:10px auto 0;display:flex;gap:6px;align-items:center;
+  padding:9px 10px 9px 12px;border-radius:24px
+}
+.chatting textarea{padding:7px 8px;font-size:1rem;max-height:90px;scrollbar-width:thin}
+.chatting .prompt-tools{margin:0;flex:0 0 auto}
+.chatting .prompt-tools button{width:38px;height:38px}
+.chatting .prompt-tools :is(.model-label,[data-query=contact]){display:none}
+.chatting .submit{margin-left:3px}
+@container (width < 550px){
+  .ask:not(.chatting) .invitation p{max-width:30ch;margin:9px auto 21px}
+  .portrait{margin-bottom:14px}
+  .ask:not(.chatting) .sample-list{max-width:344px;margin-inline:auto}
+  .conversation-head{padding-bottom:4px}
+  .conversation-head div{gap:7px;font-size:1rem}
+  .conversation-head img{width:30px}
+  .history{padding:0}
+  .chatting .prompt-box{padding:7px;gap:0;border-radius:21px}
+  .question{padding:9px 14px}
+  .reply{padding:14px;line-height:1.43}
+  .references,.follow{gap:5px;margin-top:12px}
+  .follow button,.references a{padding:8px 10px;font-size:.88rem}
+  .work-list{grid-template-columns:1fr;gap:7px}
+  .work-tile{flex-direction:row;align-items:center;padding:6px;gap:11px}
+  .work-tile img{flex-shrink:0;width:29%;max-width:102px;border-radius:8px;aspect-ratio:1.48}
+  .work-tile span{padding:2px 0}
+  .project-banner strong{font-size:1.1rem}
+}
+@container (height < 435px){
+  .portrait{display:none}
+  .conversation-head div{display:none}
+  .conversation-head{justify-content:flex-end;padding:0}
+  .restart{padding:5px 9px}
+  .ask.chatting{padding-block:5px}
+  .chatting .prompt-box{margin-top:4px;padding-block:4px}
+  .chatting .prompt-tools button{width:34px;height:34px}
+}
+@container (height < 320px){
+  .ask:not(.chatting) .invitation{display:none}
+}
+@container (width < 360px){
+  .chatting .surprise{display:none}
+  .ask .model-label{padding-left:9px;margin-left:2px}
+}
