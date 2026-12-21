@@ -63,6 +63,7 @@ const FullStackArt = ({ ready, hovered, reduceMotion }: ArtProps) => {
       className="h-full w-full overflow-visible"
       role="img"
       aria-label="A browser window that builds itself from the code behind it, with a deploy button"
+      data-sound="send"
       onClick={deploy}
       style={{ cursor: 'pointer' }}
     >

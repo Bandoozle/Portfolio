@@ -189,6 +189,7 @@ const ExperienceSection = ({ id = 'experience' }: ExperienceSectionProps) => {
               type="button"
               aria-label={`Show ${entry.org}`}
               aria-current={active === i}
+              data-sound="shift"
               onClick={() => setActive(i)}
               className="flex h-11 min-w-11 items-center justify-center px-1"
             >

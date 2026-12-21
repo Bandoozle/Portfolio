@@ -325,6 +325,7 @@ const Story = ({ p, next, nextLabel, entry, landed, reduce, root, register, onPl
       {next.id !== p.id && (
         <button
           type="button"
+          data-sound="shift"
           onClick={onNext}
           className="group mt-24 block w-full border-t pt-8 text-left md:mt-36 md:pt-10"
           style={{ borderColor: HAIRLINE }}

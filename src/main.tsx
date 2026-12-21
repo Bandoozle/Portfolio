@@ -3,6 +3,9 @@ import ReactDOM from 'react-dom/client'
 import PortfolioRoot from './PortfolioRoot.tsx'
 import './index.css'
 import { startFaviconMotion } from './brand/faviconMotion'
+import { installInterfaceSound } from './sound/interfaceSound'
+
+installInterfaceSound()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

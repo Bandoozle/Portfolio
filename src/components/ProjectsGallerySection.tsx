@@ -273,6 +273,7 @@ const ViewToggle = ({
         <button
           key={id}
           type="button"
+          data-sound="shift"
           onClick={() => onChange(id)}
           aria-pressed={active}
           className={`max-sm:min-h-11 rounded-full px-[1.2em] py-[0.55em] font-normal leading-none tracking-[-0.01em] transition-colors duration-200 ${
@@ -498,6 +499,7 @@ const GridProjectCard = ({
         type="button"
         data-hint={projectHint(project)}
         data-hint-place="inside-start"
+        data-sound="open"
         onClick={() => onSelect(project.id)}
         style={
           PANEL_CENTER_DIM_ENABLED
@@ -730,6 +732,7 @@ const ListProjectRow = ({
       <ListRule />
       <button
         type="button"
+        data-sound="open"
         onClick={() => onSelect(project.id)}
         className="flex w-full min-w-0 cursor-pointer flex-col gap-2 py-5 text-left transition-colors duration-300 sm:flex-row sm:items-baseline sm:gap-4 md:grid md:grid-cols-[1fr_minmax(120px,22%)_56px_56px] md:items-baseline md:gap-6 md:py-6 lg:gap-10 hover:bg-[var(--site-ink)]/[0.04]"
         onMouseEnter={() => onHoverStart(project, index)}

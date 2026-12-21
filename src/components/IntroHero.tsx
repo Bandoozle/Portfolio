@@ -11,6 +11,7 @@ import { preloadPortfolioAssets } from '../preloadPortfolioAssets'
 import { createMomentum, type Momentum, type MomentumFrame } from './heroMomentum'
 import { HINTS } from '../data/hints'
 import { FONT_DISPLAY } from '../theme/fonts'
+import { SOUND_OFF_PATH, SOUND_ON_PATH, useSoundMuted } from '../sound/useSoundMuted'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
@@ -140,6 +141,7 @@ const onNavHashClick = (event: MouseEvent<HTMLAnchorElement>) => {
 
 const StickyNav = () => {
   const [overExperience, setOverExperience] = useState(false)
+  const sound = useSoundMuted()
 
   // The site scrolls inside <main>. Resolve links from Ask and old bookmarks after React mounts.
   useEffect(() => {
@@ -216,6 +218,22 @@ const StickyNav = () => {
               <path d="M12 18v3M8 21h8M9.5 8.3v1M14.5 8.3v1M8.5 12c1.6 2.8 5.4 2.8 7 0" />
             </svg>
           </a>
+
+          {sound.available && (
+            <button
+              type="button"
+              data-sound="none"
+              onClick={sound.toggle}
+              aria-label={sound.muted ? 'Enable sound effects' : 'Mute sound effects'}
+              title={sound.muted ? 'Enable sound effects' : 'Mute sound effects'}
+              className="flex size-[clamp(2.75rem,4.5vw,3.35rem)] shrink-0 items-center justify-center rounded-[10px] transition-opacity hover:opacity-75"
+              style={{ backgroundColor: barBg, border: barBorder }}
+            >
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d={sound.muted ? SOUND_OFF_PATH : SOUND_ON_PATH} />
+              </svg>
+            </button>
+          )}
 
           <ul
             className="flex h-[clamp(2.75rem,4.5vw,3.35rem)] items-center gap-x-3 rounded-[10px] px-3 transition-[background-color,border-color] duration-300 ease-out md:gap-x-5 md:px-5 lg:gap-x-7 lg:px-7"

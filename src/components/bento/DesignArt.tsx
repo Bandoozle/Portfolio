@@ -74,6 +74,7 @@ const DesignArt = ({ ready, running, hovered, reduceMotion }: ArtProps) => {
       role="img"
       aria-label="An interface card with one layer selected"
       onPointerMove={onMove}
+      data-sound="tick"
       onClick={() => setSel((s) => (s + 1) % LAYERS.length)}
       style={{ cursor: 'pointer' }}
     >

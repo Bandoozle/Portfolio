@@ -32,6 +32,7 @@
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion'
 import { useEffect, useId, useRef, useState } from 'react'
 import { FONT_DISPLAY } from '../theme/fonts'
+import { SOUND_OFF_PATH, SOUND_ON_PATH, useSoundMuted } from '../sound/useSoundMuted'
 
 const SECTIONS = [
   { id: 'hero', label: 'Home' },
@@ -185,6 +186,7 @@ const MobileNav = ({ navigate }: Props) => {
   const index = useActiveIndex(pinned)
   const [announce, setAnnounce] = useState('')
   const [open, setOpen] = useState(false)
+  const sound = useSoundMuted()
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -304,6 +306,20 @@ const MobileNav = ({ navigate }: Props) => {
                   </svg>
                   Back to desktop
                 </a>
+                {sound.available && (
+                  <button
+                    type="button"
+                    data-sound="none"
+                    onClick={sound.toggle}
+                    aria-pressed={!sound.muted}
+                    className="mx-2.5 mt-1 flex h-10 w-[calc(100%-1.25rem)] items-center gap-2 rounded-[10px] pl-3.5 text-left text-[0.9rem] hover:bg-white/10"
+                  >
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={sound.muted ? SOUND_OFF_PATH : SOUND_ON_PATH} />
+                    </svg>
+                    {sound.muted ? 'Sound effects off' : 'Sound effects on'}
+                  </button>
+                )}
                 <motion.ul
                   id={listId}
                   role="listbox"
@@ -325,6 +341,7 @@ const MobileNav = ({ navigate }: Props) => {
                           type="button"
                           role="option"
                           aria-selected={active}
+                          data-sound="shift"
                           onClick={() => jumpTo(i)}
                           className="relative flex h-10 w-full items-center rounded-[10px] pl-3.5 pr-3 text-left transition-colors duration-150 active:bg-[#F4F4F4]/[0.06]"
                         >

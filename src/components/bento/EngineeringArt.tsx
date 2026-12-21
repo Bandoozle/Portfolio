@@ -141,6 +141,7 @@ const EngineeringArt = ({ ready, hovered, reduceMotion }: ArtProps) => {
       role="img"
       aria-label="An easing curve whose handle follows the cursor, with a ball travelling along it"
       onPointerMove={onMove}
+      data-sound="shift"
       onClick={onClick}
     >
       <motion.g
