@@ -32,6 +32,7 @@
 import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion'
 import { useEffect, useId, useRef, useState } from 'react'
 import { FONT_DISPLAY } from '../theme/fonts'
+import { backToDesktop } from '../desktopWindow'
 import { SOUND_OFF_PATH, SOUND_ON_PATH, useSoundMuted } from '../sound/useSoundMuted'
 
 const SECTIONS = [
@@ -299,7 +300,7 @@ const MobileNav = ({ navigate }: Props) => {
                 transition={GROW}
                 className="overflow-hidden"
               >
-                <a href="/#desktop" className="mx-2.5 mt-2 flex h-10 items-center gap-2 rounded-[10px] pl-3.5 text-[0.9rem] hover:bg-white/10">
+                <a href="/#desktop" onClick={backToDesktop} className="mx-2.5 mt-2 flex h-10 items-center gap-2 rounded-[10px] pl-3.5 text-[0.9rem] hover:bg-white/10">
                   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                     <rect x="2" y="3" width="20" height="15" rx="3.5" />
                     <path d="M12 18v3M8 21h8M9.5 8.3v1M14.5 8.3v1M8.5 12c1.6 2.8 5.4 2.8 7 0" />
@@ -367,7 +368,7 @@ const MobileNav = ({ navigate }: Props) => {
           </AnimatePresence>
 
           <div className="flex h-[3.25rem] items-center pl-4 pr-1.5">
-            <a href="/#desktop" aria-label="Back to desktop" title="Back to desktop"
+            <a href="/#desktop" onClick={backToDesktop} aria-label="Back to desktop" title="Back to desktop"
               className="-mx-2 flex size-11 items-center justify-center rounded-full active:bg-white/10">
               <Ribbon index={index} dir={dir} still={!moved.current} />
             </a>

@@ -431,6 +431,8 @@
 .photo-switch a[aria-current]{color:var(--ink);background:#ffffff21;box-shadow:0 2px 5px #13112015}
 .photo-switch .icon{width:18px;height:18px}
 #stage[data-view=postcards] .glow{background:transparent}
+#stage[data-view=postcards] .day-glow{transition:opacity .46s}
+:root[data-theme=dark] #stage[data-view=postcards] .day-glow{opacity:0}
 @media(max-width:560px){
  .photo-switch{margin:13px auto 0}
  .photo-switch a{font-size:.9rem;padding:9px 14px}

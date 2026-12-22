@@ -1,0 +1,39 @@
+/* Desktop windows: the Playground and the portfolio can be open together and moved. */
+#work-window{grid-template-columns:minmax(0,1fr);width:min(86vw,1280px,150dvh);height:min(82dvh,820px)}
+#work-window .window-name{color:var(--dim)}
+.work-frame{grid-row:2;display:block;width:100%;height:100%;border:0;background:#f4f4f4}
+.win-buttons :is(.work-resize,.work-close){border-radius:9px;width:34px;height:34px;display:grid;place-items:center;color:#c9c9d3}
+.win-buttons .work-resize .icon{width:16px;height:16px}
+.win-buttons .work-resize:hover{background:#ffffff18;color:white}
+.win-buttons .work-close:hover{background:#e55438;color:white}
+:root[data-theme=light] .win-buttons :is(.work-resize,.work-close){color:var(--dim)}
+:root[data-theme=light] .win-buttons .work-resize:hover{background:#e8e8ee;color:var(--ink)}
+:root[data-theme=light] .win-buttons .work-close:hover{background:#da492a;color:white}
+.window.front{z-index:6}
+.window.big{translate:none!important}
+.multi :is(.window.big,#work-window.big){inset:0;width:100%;height:100%;border:0;border-radius:0;z-index:16}
+.maxed .system-bar{visibility:hidden}
+.win-head :is(.audio-controls,.tray){font-size:.89rem;font-weight:540;letter-spacing:-.018em}
+.win-head .audio-controls{margin:0 auto 0 18px}
+.win-head .tray{margin-right:14px;gap:12px}
+.win-head :is(.audio-controls,.tray) button{border-radius:9px;transition:background-color .18s}
+.win-head :is(.audio-controls,.tray) button:is(:hover,[aria-expanded=true]){background:var(--hover-ui)}
+.win-head .tuner,.win-head .place{min-height:36px}
+.win-head #effects{width:36px;height:36px}
+.multi :is(.window,#work-window).sized:not(.big){width:var(--w);height:var(--h);min-width:0;min-height:0}
+.grip{display:none;position:absolute;z-index:30;touch-action:none}
+.multi .window:not(.big) .grip{display:block}
+.grip[data-edge=n],.grip[data-edge=s]{left:14px;right:14px;height:6px;cursor:ns-resize}
+.grip[data-edge=e],.grip[data-edge=w]{top:14px;bottom:14px;width:6px;cursor:ew-resize}
+.grip[data-edge=n]{top:0}.grip[data-edge=s]{bottom:0}.grip[data-edge=e]{right:0}.grip[data-edge=w]{left:0}
+.grip[data-edge*=n][data-edge$=e],.grip[data-edge*=n][data-edge$=w],.grip[data-edge*=s][data-edge$=e],.grip[data-edge*=s][data-edge$=w]{width:16px;height:16px}
+.grip[data-edge=nw]{top:0;left:0;cursor:nwse-resize}.grip[data-edge=se]{bottom:0;right:0;cursor:nwse-resize}
+.grip[data-edge=ne]{top:0;right:0;cursor:nesw-resize}.grip[data-edge=sw]{bottom:0;left:0;cursor:nesw-resize}
+.window.moving{transition:none;user-select:none;-webkit-user-select:none}
+.window.moving iframe{pointer-events:none}
+.multi .window:not(.big) .win-head{cursor:grab}
+.multi .window.moving .win-head{cursor:grabbing}
+.multi .win-head :is(button,a){cursor:pointer}
+/* With windows that move, the desktop stays visible and usable behind them. */
+.multi #shade{display:none}
+.multi.inside :is(.choices,.desktop-controls){opacity:1;pointer-events:auto}

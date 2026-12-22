@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="Marco Suteja’s desktop in Vancouver. Explore my projects, ask about my work, or play chess, Sudoku and Brick Breaker.">
+<meta name="description" content="Marco Suteja’s desktop in Vancouver. Explore my projects, ask about my work, or play chess, Sudoku, Brick Breaker and One Line.">
 <meta name="keywords" content="Marco Suteja, AI, Machine Learning, Full-Stack Development, Portfolio, Computer Science, SFU">
 <meta name="author" content="Marco Areliano Suteja">
 <title>Marco Suteja | Desktop</title>
@@ -64,6 +64,8 @@ if ((!location.hash || location.hash==='#home') && !matchMedia('(prefers-reduced
 <link rel="stylesheet" href="/after-hours/playground.css">
 <link rel="stylesheet" href="/after-hours/ask.css">
 <link rel="stylesheet" href="/after-hours/games.css">
+<link rel="stylesheet" href="/after-hours/oneline.css">
+<link rel="stylesheet" href="/after-hours/windows.css">
 <script defer src="/after-hours/sound.js"></script>
 <script defer src="/after-hours/feedback.js"></script>
 <script defer src="/after-hours/intro.js"></script>
@@ -71,6 +73,7 @@ if ((!location.hash || location.hash==='#home') && !matchMedia('(prefers-reduced
 <script defer src="/after-hours/chess.js"></script>
 <script defer src="/after-hours/sudoku.js"></script>
 <script defer src="/after-hours/breaker.js"></script>
+<script defer src="/after-hours/oneline.js"></script>
 <script defer src="/after-hours/instruments.js"></script>
 <script defer src="/after-hours/cube.js"></script>
 <script defer src="/after-hours/director.js"></script>
@@ -78,6 +81,7 @@ if ((!location.hash || location.hash==='#home') && !matchMedia('(prefers-reduced
 <script defer src="/after-hours/prompt.js"></script>
 <script defer src="/after-hours/ask.js"></script>
 <script defer src="/after-hours/main.js"></script>
+<script defer src="/after-hours/windows.js"></script>
 </head>
 <body>
 <audio preload="auto" id="intro-score" src="/after-hours/assets/intro.mp3"></audio>
@@ -217,6 +221,17 @@ if ((!location.hash || location.hash==='#home') && !matchMedia('(prefers-reduced
       </div>
     </aside>
     <div id="stage" tabindex="-1"></div>
+  </section>
+  <section class="window" id="work-window" hidden aria-label="Portfolio" tabindex="-1">
+    <header class="win-head">
+      <div class="app-brand"><svg viewBox="0 0 128 108" aria-hidden="true"><path fill="currentColor" opacity=".55" d="M4 32V20A12 12 0 0 1 16 8h28c5 0 7.5 1.6 11 5.1l6 5.8C64 21.6 66 22 70 22h42a12 12 0 0 1 11.83 10H4Z"/><rect fill="currentColor" y="36.5" width="128" height="69.5" rx="12"/></svg>Portfolio</div>
+      <div class="window-name">Marco Suteja</div>
+      <div class="win-buttons">
+        <button class="work-resize" data-quiet aria-label="Maximize window" title="Maximize window" data-icon="expand"></button>
+        <button class="work-close" data-quiet aria-label="Close Portfolio" title="Close Portfolio (Esc)" data-icon="cross"></button>
+      </div>
+    </header>
+    <iframe class="work-frame" title="Marco Suteja’s portfolio"></iframe>
   </section>
   <section class="popover identity" id="profile" aria-label="About Marco" hidden>
     <div class="bio">

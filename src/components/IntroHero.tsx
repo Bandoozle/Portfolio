@@ -11,6 +11,7 @@ import { preloadPortfolioAssets } from '../preloadPortfolioAssets'
 import { createMomentum, type Momentum, type MomentumFrame } from './heroMomentum'
 import { HINTS } from '../data/hints'
 import { FONT_DISPLAY } from '../theme/fonts'
+import { backToDesktop } from '../desktopWindow'
 import { SOUND_OFF_PATH, SOUND_ON_PATH, useSoundMuted } from '../sound/useSoundMuted'
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -208,6 +209,7 @@ const StickyNav = () => {
         >
           <a
             href="/#desktop"
+            onClick={backToDesktop}
             aria-label="Back to desktop"
             title="Back to desktop"
             className="flex size-[clamp(2.75rem,4.5vw,3.35rem)] shrink-0 items-center justify-center rounded-[10px] transition-opacity hover:opacity-75"

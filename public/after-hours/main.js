@@ -102,7 +102,7 @@
  displayRadio();
  const sections=[
   ['desk','Ask Marco','chat','Ask'],['chess','Chess','knight','Chess'],
-  ['sudoku','Sudoku','sudoku','Sudoku'],['breaker','Brick Breaker','bricks','Breaker'],['photos','Photos','camera','Photos']
+  ['sudoku','Sudoku','sudoku','Sudoku'],['breaker','Brick Breaker','bricks','Breaker'],['oneline','One Line','trace','Line'],['photos','Photos','camera','Photos']
  ];
  const other=new Map([['postcards','Postcards'],['motion','Motion lab'],['beats','Beat maker'],['cube','Puzzle cube']]);
  const name=id=>other.get(id)||sections.find(t=>t[0]===id)?.[1];
@@ -185,14 +185,15 @@
   const first=app.hidden||app.classList.contains('closing');
   if(!first&&current===id&&(id!=='postcards'||location.hash===$('.photo-body',stage)?.dataset.cardHash))return;
   hideMenu();unmount();app.classList.remove('closing');
-  layer.inert=true;root.classList.add('inside');shade.hidden=false;app.hidden=false;
+  layer.inert=!root.classList.contains('multi');root.classList.add('inside');shade.hidden=false;app.hidden=false;
+  window.deskWindows?.raise();
   current=stage.dataset.view=id;document.title=`${name(id)} | Marco’s Playground`;
   $('.window-name').textContent=name(id);
   all('.sections a').forEach(a=>{if(a.dataset.view===(id==='postcards'?'photos':id))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   gesture(animatedTabs.find(tab=>tab.dataset.view===id));
   stage.replaceChildren();stage.scrollTop=0;
   const options={icon,reduced,read,put};
-  const mount={desk:window.askMarco,chess:window.chessGame,sudoku:window.sudokuGame,breaker:window.breakerGame,motion:window.labMotion,beats:window.labBeats,cube:window.labCube}[id];
+  const mount={desk:window.askMarco,chess:window.chessGame,sudoku:window.sudokuGame,breaker:window.breakerGame,oneline:window.oneLineGame,motion:window.labMotion,beats:window.labBeats,cube:window.labCube}[id];
   unmount=mount?mount(stage,options):gallery(id,options);
   if(first)app.focus({preventScroll:true});
   else if(!app.contains(document.activeElement))stage.focus({preventScroll:true});

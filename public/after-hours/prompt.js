@@ -5,6 +5,7 @@
    knight:'<ellipse class="knight-shadow" cx="12" cy="21.5" rx="8" ry="1.55" fill="currentColor" stroke="none" opacity="0"/><path class="knight-piece" d="m5 18 1-2q7-2 6-7l-6 4-3-2 4-7 6-2-.5 2C20 5 19 13 19 18H5ZM5 18l-1 3h16l-1-3M8 7h.2"/>',
    sudoku:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/><path class="unit" fill="currentColor" d="M9 9h6v6H9z"/>',
    bricks:'<g class="row"><rect x="2" y="3" width="9" height="4" rx="1"/><rect x="13" y="3" width="9" height="4" rx="1"/><rect x="7" y="9" width="10" height="4" rx="1"/></g><circle class="little-ball" cx="6" cy="16.5" r="1.2" fill="currentColor"/><path d="M4 21h12" stroke-width="2.6"/>',
+   trace:'<rect x="3" y="3" width="18" height="18" rx="3.5"/><path class="trace-line" d="M8 16V8h8v8h-3.2"/><circle class="trace-dot" cx="8" cy="16" r="1.7" fill="currentColor" stroke="none"/>',
    chat:'<g class="chat-bubble"><path d="M3 19.8 4.2 16A9 9 0 1 1 8 20L4 21.1c-.8.2-1.3-.4-1-1.3Z"/><g class="chat-dots" fill="currentColor" stroke="none"><circle cx="8" cy="11.9" r="1.25"/><circle cx="12" cy="11.9" r="1.25"/><circle cx="16" cy="11.9" r="1.25"/></g></g>',
    compose:'<path d="M20 14v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4h3"/><g class="nib"><path d="m10 14 1-4 7-7a2 2 0 0 1 3 3l-7 7zM17 4l3 3"/></g><path class="ink" d="M8 17h7"/>',
    spin:'<g class="orbit"><ellipse cx="12" cy="12" rx="5" ry="10.7" transform="rotate(42 12 12)"/><ellipse cx="12" cy="12" rx="5" ry="10.7" transform="rotate(-42 12 12)"/></g><circle cx="12" cy="12" r="1"/>',
